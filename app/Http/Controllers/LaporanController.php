@@ -41,13 +41,15 @@ class LaporanController extends Controller
             $cloudName = env('CLOUDINARY_CLOUD_NAME');
             $uploadPreset = env('CLOUDINARY_UPLOAD_PRESET');
 
-            $response = Http::attach(
-                'file',
-                file_get_contents($file->getRealPath()),
-                $file->getClientOriginalName()
-            )->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", [
-                'upload_preset' => $uploadPreset,
-            ]);
+            
+        $response = Http::attach(
+            'file',
+            file_get_contents($file->getRealPath()),
+            $file->getClientOriginalName()
+        )->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", [
+           'upload_preset' => $uploadPreset,
+        ]);
+
 
             if ($response->successful()) {
                 $fotoUrl = $response->json('secure_url'); // Menghasilkan URL https://...

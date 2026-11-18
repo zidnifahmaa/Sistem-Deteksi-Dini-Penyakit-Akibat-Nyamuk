@@ -65,16 +65,14 @@ class AuthController extends Controller
             return $this->responTerkunci($kunci);
         }
 
-        $sisa = self::MAX_PERCOBAAN - RateLimiter::attempts($kunci);
-
         return back()
-            ->withErrors(['identitas' => "Email/No HP atau password salah. Sisa percobaan: {$sisa}."])
+            ->withErrors(['identitas' => 'Email/No HP atau password salah'])
             ->onlyInput('identitas');
     }
 
     /**
-     * Kunci hitungan = identitas (email/no HP) + IP.
-     * Jadi satu orang yang salah password tidak mengunci orang lain.
+     * - Kunci hitungan = identitas (email/no HP) + IP.
+     * - Jadi satu orang yang salah password tidak mengunci orang lain.
      */
     private function kunciLogin(Request $request): string
     {
@@ -114,7 +112,7 @@ class AuthController extends Controller
             'no_hp' => $validated['no_hp'],
             'alamat' => $validated['alamat'],
             'password' => Hash::make($validated['password']),
-            'role' => 'user', // Ubah dari 'masyarakat' menjadi 'user'
+            'role' => 'user',
         ]);
 
         return redirect()->route('login')->with('success', 'Registrasi berhasil. Silakan login.');
@@ -127,6 +125,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'Anda telah berhasil keluar.');
+        return redirect()->route('login')->with('success', 'Anda telah berhasil keluar');
     }
 }
