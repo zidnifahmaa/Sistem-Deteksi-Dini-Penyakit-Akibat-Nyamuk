@@ -17,7 +17,7 @@
                 <circle cx="11" cy="11" r="7"/>
                 <path d="M21 21l-4.3-4.3"/>
             </svg>
-            <input type="text" placeholder="Cari berdasarkan nama atau email...">
+            <input type="text" id="searchInput" placeholder="Cari berdasarkan nama atau email...">
         </div>
 
         <a href="{{ route('admin.pengguna.create') }}" class="btn btn-primary btn-sm" style="text-decoration: none;">
@@ -78,5 +78,23 @@
     </div>
 
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchInput = document.getElementById('searchInput');
+        const tableRows = document.querySelectorAll('table tbody tr');
+
+        searchInput.addEventListener('keyup', function () {
+            const keyword = this.value.toLowerCase().trim();
+
+            tableRows.forEach(function (row) {
+                // Abaikan baris pesan kosong jika memiliki colspan
+                if (row.cells.length === 1) return;
+
+                const rowText = row.textContent.toLowerCase();
+                row.style.display = rowText.includes(keyword) ? '' : 'none';
+            });
+        });
+    });
+</script>
 
 @endsection
