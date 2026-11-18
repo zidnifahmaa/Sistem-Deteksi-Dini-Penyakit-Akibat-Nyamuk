@@ -107,7 +107,13 @@ class DashboardController extends Controller
                                        ->count();
 
         // Lempar data ke halaman blade
-        return view('masyarakat.laporan.notifikasi', compact('notifikasi', 'jumlahBelumDibaca'));
+        return view('masyarakat.laporan.notifikasi', [
+        'pageTitle'         => 'Notifikasi — Portal Masyarakat',
+        'role'              => 'masyarakat',
+        'activePage'        => 'notifikasi',
+        'notifikasi'        => $notifikasi,
+        'jumlahBelumDibaca' => $jumlahBelumDibaca,
+        ]);
     }
 
     public function tandaiSemuaDibaca()

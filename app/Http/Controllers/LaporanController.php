@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\RiwayatPenanganan;
+use App\Models\Pengguna;
 use Carbon\Carbon;
 
 class LaporanController extends Controller
@@ -53,7 +55,7 @@ class LaporanController extends Controller
         }
 
         // 3. Simpan ke database Aiven
-        Laporan::create([
+        $laporan = Laporan::create([
             'id_user'   => Auth::id(),
             'tanggal'   => $request->tanggal,
             'lokasi'    => $request->lokasi,
@@ -62,6 +64,21 @@ class LaporanController extends Controller
             'foto'      => $fotoUrl,
             'status'    => 'pending',
         ]);
+
+        // 4. Kirim notifikasi ke semua akun Admin
+        $pelapor = Auth::user()->nama ?? 'Masyarakat';
+        $pesanAdmin = Str::limit("{$pelapor} melaporkan kasus ({$laporan->gejala}) di {$laporan->lokasi} — memerlukan verifikasi Anda.", 250);
+
+        $daftarAdmin = Pengguna::whereRaw('LOWER(TRIM(role)) = ?', ['admin'])->get();
+        foreach ($daftarAdmin as $admin) {
+            Notifikasi::create([
+                'id_user'    => $admin->id_user,
+                'id_laporan' => $laporan->id,
+                'pesan'      => $pesanAdmin,
+                'status'     => 'belum_dibaca',
+                'tanggal'    => now()->toDateString(),
+            ]);
+        }
 
         return redirect()->route('masyarakat.dashboard')->with('success', 'Laporan berhasil dikirim!');
     }

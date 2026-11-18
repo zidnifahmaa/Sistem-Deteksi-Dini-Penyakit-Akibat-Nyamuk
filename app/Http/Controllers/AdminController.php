@@ -57,11 +57,24 @@ class AdminController extends Controller
 
     public function notifikasiAdmin()
     {
-        return view('admin.notifikasi', [
-            'pageTitle' => 'Notifikasi — Portal Admin',
-            'role' => 'admin',
-            'activePage' => 'notifikasi'
-        ]);
+        $idAdmin = Auth::user()->id_user;
+
+    $notifikasi = Notifikasi::where('id_user', $idAdmin)
+                            ->orderBy('created_at', 'desc')
+                            ->get();
+
+    $jumlahBelumDibaca = Notifikasi::where('id_user', $idAdmin)
+                                   ->where('status', 'belum_dibaca')
+                                   ->count();
+
+    // Sesuaikan nama view ('admin.notifikasi' atau 'admin.notifikasi.index') dengan file Blade milikmu
+    return view('admin.notifikasi', [
+        'pageTitle'         => 'Notifikasi — Portal Admin',
+        'role'              => 'admin',
+        'activePage'        => 'notifikasi',
+        'notifikasi'        => $notifikasi,
+        'jumlahBelumDibaca' => $jumlahBelumDibaca,
+    ]);
     }
 
     // 1. Menampilkan halaman form edit berdasarkan id_user
@@ -155,6 +168,7 @@ class AdminController extends Controller
         ]);
     }
 
+
     // 2. Memproses perubahan status (Terima / Tolak)
     public function updateStatusLaporan(Request $request, $id)
 {
@@ -197,4 +211,15 @@ class AdminController extends Controller
     return redirect()->back()->with('success', $diverifikasi
         ? 'Laporan berhasil diverifikasi.'
         : 'Laporan berhasil ditolak.');
-}}
+}
+    public function tandaiSemuaDibaca()
+    {
+        $idAdmin = Auth::user()->id_user;
+
+        Notifikasi::where('id_user', $idAdmin)
+                ->where('status', 'belum_dibaca')
+                ->update(['status' => 'sudah_dibaca']);
+
+        return redirect()->back()->with('success', 'Semua notifikasi telah ditandai sudah dibaca.');
+}
+}

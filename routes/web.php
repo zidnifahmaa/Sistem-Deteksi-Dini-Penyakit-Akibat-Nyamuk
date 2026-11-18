@@ -73,9 +73,8 @@ Route::middleware('role:masyarakat')->group(function () {
         Route::get('/verifikasi-laporan', [AdminController::class, 'verifikasiLaporan'])->name('admin.laporan.verifikasi');
         Route::post('/verifikasi-laporan/{id}', [AdminController::class, 'prosesVerifikasi'])->name('admin.laporan.proses');
         Route::put('/laporan/{id}/status', [AdminController::class, 'updateStatusLaporan'])->name('admin.laporan.status');
-        // Route untuk tiket KF-4.4 (Tombol Terima / Tolak)
-        Route::put('/admin/laporan/{id}/status', [LaporanController::class, 'updateStatus'])->name('admin.laporan.status');
         
         Route::get('/notifikasi-admin', [AdminController::class, 'notifikasiAdmin'])->name('admin.notifikasi');
+        Route::post('/notifikasi-admin/tandai-dibaca', [AdminController::class, 'tandaiSemuaDibaca'])->name('admin.notifikasi.read_all');
     });
 });
