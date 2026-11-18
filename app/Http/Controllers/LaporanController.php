@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\RiwayatPenanganan;
@@ -32,20 +33,34 @@ class LaporanController extends Controller
         ]);
 
         // 2. Upload Foto
-        $fotoPath = null;
+        $fotoUrl = null;
         if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('laporan_fotos', 'public');
+            $file = $request->file('foto');
+            $cloudName = env('CLOUDINARY_CLOUD_NAME');
+            $uploadPreset = env('CLOUDINARY_UPLOAD_PRESET');
+
+            $response = Http::attach(
+                'file',
+                file_get_contents($file->getRealPath()),
+                $file->getClientOriginalName()
+            )->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", [
+                'upload_preset' => $uploadPreset,
+            ]);
+
+            if ($response->successful()) {
+                $fotoUrl = $response->json('secure_url'); // Menghasilkan URL https://...
+            }
         }
 
         // 3. Simpan ke database Aiven
         Laporan::create([
-            'id_user'   => Auth::id(), // Pastikan Auth::id() mereturn id_user (integer)
+            'id_user'   => Auth::id(),
             'tanggal'   => $request->tanggal,
             'lokasi'    => $request->lokasi,
             'gejala'    => $request->gejala,
             'deskripsi' => $request->deskripsi,
-            'foto'      => $fotoPath,
-            'status'    => 'pending', 
+            'foto'      => $fotoUrl,
+            'status'    => 'pending',
         ]);
 
         return redirect()->route('masyarakat.dashboard')->with('success', 'Laporan berhasil dikirim!');
@@ -69,7 +84,7 @@ class LaporanController extends Controller
         ]);
 
         $laporan = Laporan::findOrFail($id);
-        
+
         // 1. Update Status Laporan (KF-4.2 / KF-4.3)
         $laporan->status = $request->status;
         $laporan->save();
@@ -83,8 +98,8 @@ class LaporanController extends Controller
         ]);
 
         // 3. Buat Notifikasi Otomatis untuk Pelapor (KF-5.3)
-        $pesanNotif = $request->status == 'terverifikasi' 
-            ? "Laporan Anda di lokasi {$laporan->lokasi} telah DITERIMA dan DIVERIFIKASI." 
+        $pesanNotif = $request->status == 'terverifikasi'
+            ? "Laporan Anda di lokasi {$laporan->lokasi} telah DITERIMA dan DIVERIFIKASI."
             : "Mohon maaf, laporan Anda di lokasi {$laporan->lokasi} DITOLAK.";
 
         Notifikasi::create([

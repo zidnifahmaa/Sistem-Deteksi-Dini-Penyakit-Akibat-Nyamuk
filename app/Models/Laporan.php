@@ -11,6 +11,9 @@ class Laporan extends Model
 
     protected $table = 'laporan';
     protected $fillable = ['id_user', 'tanggal', 'lokasi', 'gejala', 'deskripsi', 'foto', 'status'];
+    protected $casts = [
+        'tanggal' => 'date',
+    ];
 
 
     // Relasi dengan model Pengguna

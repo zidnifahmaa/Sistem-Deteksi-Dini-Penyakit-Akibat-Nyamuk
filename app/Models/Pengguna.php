@@ -21,10 +21,9 @@ class Pengguna extends Model
         'no_hp',
     ];
 
-    // TAMBAHKAN FUNGSI RELASI INI
-    public function user()
+   
+    public function laporan()
     {
-        // Menghubungkan id_user di tabel laporan dengan id_user di tabel pengguna
-        return $this->belongsTo(Pengguna::class, 'id_user', 'id_user');
+        return $this->hasMany(Laporan::class, 'id_user', 'id_user');
     }
 }

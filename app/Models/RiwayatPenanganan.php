@@ -11,6 +11,7 @@ class RiwayatPenanganan extends Model
 
     // Menentukan nama tabel secara spesifik
     protected $table = 'riwayat_penanganan';
+    protected $primaryKey = 'id_penanganan';
 
     // Mengizinkan semua kolom diisi (mass assignment)
     protected $guarded = []; 

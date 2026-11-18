@@ -36,8 +36,14 @@
                     </td>
                     <td>
                         @if($item->foto)
-                            <a href="{{ asset('storage/' . $item->foto) }}" target="_blank">
-                                <img src="{{ asset('storage/' . $item->foto) }}" alt="Foto Laporan" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px;">
+                            @php
+                                $fotoSrc = str_starts_with($item->foto, 'http') 
+                                    ? $item->foto 
+                                    : asset('storage/' . $item->foto);
+                            @endphp
+
+                            <a href="{{ $fotoSrc }}" target="_blank">
+                                <img src="{{ $fotoSrc }}" alt="Foto Laporan" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px;">
                             </a>
                         @else
                             <span style="color: #94a3b8; font-size: 0.85rem;">Tidak ada foto</span>

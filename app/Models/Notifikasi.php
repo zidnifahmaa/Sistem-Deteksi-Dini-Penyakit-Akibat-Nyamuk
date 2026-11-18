@@ -12,6 +12,6 @@ class Notifikasi extends Model
 
     public function laporan()
     {
-        return $this->belongsTo(Laporan::class, 'id_laporan', 'id_laporan');
+        return $this->belongsTo(Laporan::class, 'id_laporan', 'id');
     }
 }
