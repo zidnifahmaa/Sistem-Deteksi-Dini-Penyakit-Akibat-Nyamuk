@@ -7,7 +7,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Auth;
 
-// Halaman utama: Cek status login terlebih dahulu
+// Halaman utama: Cek status login terlebih dahulu mahasiswa b
 Route::get('/', function () {
     if (Auth::check()) {
         $userRole = strtolower(trim(Auth::user()->role));
