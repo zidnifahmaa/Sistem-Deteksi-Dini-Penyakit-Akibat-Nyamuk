@@ -40,6 +40,9 @@
             </thead>
             <tbody>
                 @forelse($laporan as $item)
+                @php
+                    $rowId = $item->id_laporan ?? $item->id;
+                @endphp
                 <tr>
                     <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('Y-m-d') }}</td>
                     <td>{{ $item->lokasi }}</td>
@@ -48,7 +51,7 @@
                     <td><span class="badge badge-success">Terverifikasi</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-ghost btn-sm" style="color: var(--primary); font-weight: 600;"
-                                data-open-modal="detail-{{ $item->id_laporan ?? $item->id }}">Detail</button>
+                                data-open-modal="detail-{{ $rowId }}">Detail</button>
                     </td>
                 </tr>
                 @empty
@@ -73,7 +76,25 @@
 
 {{-- Modal detail, satu per laporan --}}
 @foreach($laporan as $item)
-<dialog id="detail-{{ $item->id_laporan ?? $item->id }}" class="modal">
+@php
+    $rowId = $item->id_laporan ?? $item->id;
+    $fotoModalSrc = null;
+
+    if (!empty($item->foto) && is_string($item->foto)) {
+        $rawFoto = trim($item->foto);
+
+        if (preg_match('/^https:\/\//i', $rawFoto)) {
+            $validUrl = filter_var($rawFoto, FILTER_VALIDATE_URL);
+            $scheme = $validUrl ? strtolower((string) parse_url($validUrl, PHP_URL_SCHEME)) : '';
+            if ($validUrl && $scheme === 'https') {
+                $fotoModalSrc = $validUrl;
+            }
+        } elseif (!preg_match('/^[a-z][a-z0-9+\-.]*:/i', $rawFoto) && !str_contains($rawFoto, '..')) {
+            $fotoModalSrc = asset('storage/' . ltrim($rawFoto, '/'));
+        }
+    }
+@endphp
+<dialog id="detail-{{ $rowId }}" class="modal">
     <h3 style="margin-bottom:12px;">Detail Laporan</h3>
     <p><strong>Tanggal:</strong> {{ \Carbon\Carbon::parse($item->tanggal)->format('d M Y') }}</p>
     <p><strong>Lokasi:</strong> {{ $item->lokasi }}</p>
@@ -85,8 +106,8 @@
         <p><strong>Catatan penanganan:</strong> {{ $item->catatan }}</p>
     @endif
 
-    @if (!empty($item->foto) && \Illuminate\Support\Str::startsWith($item->foto, 'https://'))
-        <img src="{{ $item->foto }}" alt="Foto laporan" loading="lazy" style="max-width:100%;border-radius:10px;margin:10px 0;">
+    @if ($fotoModalSrc)
+        <img src="{{ $fotoModalSrc }}" alt="Foto laporan" loading="lazy" style="max-width:100%;border-radius:10px;margin:10px 0;">
     @endif
 
     <button type="button" class="btn btn-primary" data-close-modal>Tutup</button>

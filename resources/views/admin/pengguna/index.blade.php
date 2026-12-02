@@ -9,6 +9,8 @@
     </div>
 </div>
 
+@include('partials.alert')
+
 <div class="card">
 
     <div class="toolbar">

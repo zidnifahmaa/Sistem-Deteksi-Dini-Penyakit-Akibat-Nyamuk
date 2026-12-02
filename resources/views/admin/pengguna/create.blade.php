@@ -9,6 +9,8 @@
     </div>
 </div>
 
+@include('partials.alert')
+
 <div class="card" style="max-width: 600px; padding: 24px;">
     <form action="{{ route('admin.pengguna.store') }}" method="POST">
         @csrf
@@ -39,13 +41,13 @@
         </div>
 
         <div class="field" style="margin-bottom: 20px;">
-    <label style="font-weight: 600; display: block; margin-bottom: 6px;">Role *</label>
-    <select name="role" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
-        <!-- Sesuaikan value dengan format di database Aiven Anda -->
-        <option value="user">user</option>
-        <option value="admin">admin</option>
-    </select>
-</div>
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Role *</label>
+            <select name="role" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+                <!-- Sesuaikan value dengan format di database Aiven Anda -->
+                <option value="user" {{ old('role') === 'user' ? 'selected' : '' }}>user</option>
+                <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>admin</option>
+            </select>
+        </div>
 
         <div style="display: flex; gap: 10px;">
             <button type="submit" class="btn btn-primary">Simpan Pengguna</button>

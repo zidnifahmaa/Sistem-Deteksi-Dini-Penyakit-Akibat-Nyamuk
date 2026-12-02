@@ -28,15 +28,25 @@
             <tbody>
                 @forelse($laporan as $item)
                 @php
+                    $status = strtolower(trim((string) ($item->status ?? 'pending')));
                     $fotoSrc = null;
-                    if ($item->foto) {
-                        if (str_starts_with($item->foto, 'https://')) {
-                            $fotoSrc = $item->foto;                       // URL Cloudinary
-                        } elseif (!str_starts_with($item->foto, 'http')) {
-                            $fotoSrc = asset('storage/' . $item->foto);   // file lokal
+
+                    if (!empty($item->foto) && is_string($item->foto)) {
+                        $rawFoto = trim($item->foto);
+
+                        if (preg_match('/^https:\/\//i', $rawFoto)) {
+                            $validUrl = filter_var($rawFoto, FILTER_VALIDATE_URL);
+                            $scheme = $validUrl ? strtolower((string) parse_url($validUrl, PHP_URL_SCHEME)) : '';
+                            if ($validUrl && $scheme === 'https') {
+                                $fotoSrc = $validUrl;
+                            }
+                        } elseif (!preg_match('/^[a-z][a-z0-9+\-.]*:/i', $rawFoto) && !str_contains($rawFoto, '..')) {
+                            $cleanPath = ltrim($rawFoto, '/');
+                            $fotoSrc = asset('storage/' . $cleanPath);
                         }
-                        // URL http:// dari luar sengaja ditolak
                     }
+
+                    // Sesuaikan urutan prioritas kolom dengan nama kolom di migration/model laporan
                     $catatan = $item->alasan_penolakan ?? $item->catatan ?? $item->alasan ?? null;
                 @endphp
                 <tr>
@@ -57,16 +67,16 @@
                         @endif
                     </td>
                     <td>
-                        @if($item->status === 'terverifikasi')
+                        @if($status === 'terverifikasi')
                             <span class="badge badge-success">Terverifikasi</span>
-                        @elseif($item->status === 'ditolak')
+                        @elseif($status === 'ditolak')
                             <span class="badge badge-danger">Ditolak</span>
                         @else
                             <span class="badge badge-warn">Pending</span>
                         @endif
                     </td>
                     <td>
-                        @if($item->status === 'pending')
+                        @if($status === 'pending')
                             <div class="action-group">
                                 <form action="{{ route('admin.laporan.status', $item->id) }}" method="POST" data-submit-loading>
                                     @csrf
@@ -82,9 +92,9 @@
                             </div>
                         @else
                             <small class="text-muted">Sudah diproses</small>
-                            @if($catatan)
+                            @if(!empty($catatan))
                                 <p class="reason-note">
-                                    <strong>{{ $item->status === 'ditolak' ? 'Alasan penolakan:' : 'Catatan:' }}</strong>
+                                    <strong>{{ $status === 'ditolak' ? 'Alasan penolakan:' : 'Catatan penanganan:' }}</strong>
                                     {{ $catatan }}
                                 </p>
                             @endif
