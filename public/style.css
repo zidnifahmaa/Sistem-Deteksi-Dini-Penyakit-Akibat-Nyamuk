@@ -339,3 +339,57 @@ dialog.modal::backdrop { background: rgba(0,0,0,.5); }
 
     .main, .content { margin-left: 0; padding-top: 60px; }
 }
+
+/* Thumbnail foto laporan pada tabel verifikasi */
+.foto-thumb {
+    width: 140px;
+    height: 92px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    display: block;
+}
+
+/* Mencegah tabel menyempit & teks tanggal/status terpotong */
+.table-wrap table {
+    min-width: 860px;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+/* Tombol aksi & varian warna tombol */
+.action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-success {
+    background: var(--success);
+    color: #fff;
+}
+
+.btn-danger {
+    background: var(--primary-dark);
+    color: #fff;
+}
+
+.text-muted {
+    color: var(--muted);
+}
+
+.reason-note {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 240px;
+}
+
+.pagination-wrap {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+}
