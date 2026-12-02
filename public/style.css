@@ -46,14 +46,15 @@ p { margin: 0; }
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--primary);
+    background: var(--page-bg) url('/images/bg-auth.jpg') center / cover no-repeat fixed;
     padding: 40px 20px;
 }
- 
+
 .auth-card {
     width: 100%;
     max-width: 380px;
     background: var(--card-bg);
+    border: 1px solid var(--line);
     border-radius: 22px;
     padding: 34px 30px 28px;
     box-shadow: 0 30px 60px -20px rgba(0,0,0,0.45);
