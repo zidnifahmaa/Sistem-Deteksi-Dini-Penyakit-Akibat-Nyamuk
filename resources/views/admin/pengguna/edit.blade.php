@@ -31,9 +31,9 @@
 
         <div class="field" style="margin-bottom: 20px;">
             <label style="font-weight: 600; display: block; margin-bottom: 6px;">Role</label>
-            <select name="role" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
-                <option value="masyarakat" {{ $pengguna->role == 'masyarakat' ? 'selected' : '' }}>Masyarakat</option>
-                <option value="admin" {{ $pengguna->role == 'admin' ? 'selected' : '' }}>Admin</option>
+           <select name="role" required>
+                <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Admin</option>
+                <option value="user" {{ old('role', $user->role) === 'user' ? 'selected' : '' }}>Masyarakat</option>
             </select>
         </div>
 

@@ -8,6 +8,8 @@
     </div>
 </div>
 
+@include('partials.alert')
+
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-top">
@@ -61,6 +63,7 @@
             <div class="trend">
                 @foreach ($tren as $t)
                     <div class="bar" style="height:{{ $t['tinggi'] }}%;" title="{{ $t['jumlah'] }} laporan">
+                        <strong class="bar-value">{{ $t['jumlah'] }}</strong>
                         <span>{{ $t['label'] }}</span>
                     </div>
                 @endforeach
@@ -84,7 +87,7 @@
                             <tr>
                                 <td>{{ $laporan->created_at->format('Y-m-d') }}</td>
                                 <td>{{ $laporan->lokasi }}</td>
-                                <td>{{ $laporan->jenis_penyakit }}</td>
+                                <td>{{ $laporan->jenis_penyakit ?? \Illuminate\Support\Str::limit($laporan->deskripsi, 20) }}</td>
                                 <td>
                                     @if ($laporan->status === 'terverifikasi')
                                         <span class="badge badge-success">Terverifikasi</span>

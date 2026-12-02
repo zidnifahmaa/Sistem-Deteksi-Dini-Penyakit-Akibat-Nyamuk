@@ -9,18 +9,7 @@
     </div>
 </div>
 
-{{-- Alert Pesan Sukses / Error --}}
-@if(session('success'))
-    <div style="background: #dcfce7; color: #166534; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;">
-        {{ session('success') }}
-    </div>
-@endif
-
-@if($errors->any())
-    <div style="background: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;">
-        {{ $errors->first() }}
-    </div>
-@endif
+@include('partials.alert')
 
 <div class="card">
     <div class="table-wrap">
@@ -38,60 +27,73 @@
             </thead>
             <tbody>
                 @forelse($laporan as $item)
+                @php
+                    $fotoSrc = null;
+                    if ($item->foto) {
+                        if (str_starts_with($item->foto, 'https://')) {
+                            $fotoSrc = $item->foto;                       // URL Cloudinary
+                        } elseif (!str_starts_with($item->foto, 'http')) {
+                            $fotoSrc = asset('storage/' . $item->foto);   // file lokal
+                        }
+                        // URL http:// dari luar sengaja ditolak
+                    }
+                    $catatan = $item->alasan_penolakan ?? $item->catatan ?? $item->alasan ?? null;
+                @endphp
                 <tr>
                     <td>{{ $item->user->nama ?? 'Masyarakat' }}</td>
                     <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('d M Y') }}</td>
                     <td>{{ $item->lokasi }}</td>
                     <td>
                         <strong>Gejala:</strong> {{ $item->gejala }}<br>
-                        <small style="color: #64748b;">{{ $item->deskripsi }}</small>
+                        <small class="text-muted">{{ $item->deskripsi }}</small>
                     </td>
                     <td>
-                        @if($item->foto)
-                            @php
-                                $fotoSrc = str_starts_with($item->foto, 'http')
-                                    ? $item->foto
-                                    : asset('storage/' . $item->foto);
-                            @endphp
-                            <a href="{{ $fotoSrc }}" target="_blank">
-                                <img src="{{ $fotoSrc }}" alt="Foto Laporan" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px;">
+                        @if($fotoSrc)
+                            <a href="{{ $fotoSrc }}" target="_blank" rel="noopener noreferrer">
+                                <img src="{{ $fotoSrc }}" alt="Foto Laporan" class="foto-thumb" loading="lazy">
                             </a>
                         @else
-                            <span style="color: #94a3b8; font-size: 0.85rem;">Tidak ada foto</span>
+                            <span class="text-muted">Tidak ada foto</span>
                         @endif
                     </td>
                     <td>
-                        @if($item->status == 'terverifikasi')
-                            <span class="badge" style="background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 4px; font-weight: 600;">Terverifikasi</span>
-                        @elseif($item->status == 'ditolak')
-                            <span class="badge" style="background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 4px; font-weight: 600;">Ditolak</span>
+                        @if($item->status === 'terverifikasi')
+                            <span class="badge badge-success">Terverifikasi</span>
+                        @elseif($item->status === 'ditolak')
+                            <span class="badge badge-danger">Ditolak</span>
                         @else
-                            <span class="badge" style="background: #fef9c3; color: #854d0e; padding: 4px 8px; border-radius: 4px; font-weight: 600;">Pending</span>
+                            <span class="badge badge-warn">Pending</span>
                         @endif
                     </td>
                     <td>
-                        <div style="display: flex; gap: 6px;">
-                            <!-- Tombol Terima -->
-                            <form action="{{ route('admin.laporan.status', $item->id) }}" method="POST">
-                                @csrf
-                                @method('PUT')
-                                <input type="hidden" name="status" value="terverifikasi">
-                                <button type="submit" class="btn btn-sm" style="background: #16a34a; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">Terima</button>
-                            </form>
+                        @if($item->status === 'pending')
+                            <div class="action-group">
+                                <form action="{{ route('admin.laporan.status', $item->id) }}" method="POST" data-submit-loading>
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="status" value="terverifikasi">
+                                    <button type="submit" class="btn btn-sm btn-success">Terima</button>
+                                </form>
 
-                            <!-- Tombol Tolak (Membuka Modal Alasan) -->
-                            <button type="button"
-                                onclick="bukaModalTolak('{{ route('admin.laporan.status', $item->id) }}')"
-                                class="btn btn-sm"
-                                style="background: #dc2626; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">
-                                Tolak
-                            </button>
-                        </div>
+                                <button type="button" class="btn btn-sm btn-danger"
+                                        data-tolak-url="{{ route('admin.laporan.status', $item->id) }}">
+                                    Tolak
+                                </button>
+                            </div>
+                        @else
+                            <small class="text-muted">Sudah diproses</small>
+                            @if($catatan)
+                                <p class="reason-note">
+                                    <strong>{{ $item->status === 'ditolak' ? 'Alasan penolakan:' : 'Catatan:' }}</strong>
+                                    {{ $catatan }}
+                                </p>
+                            @endif
+                        @endif
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
+                    <td colspan="7" style="text-align:center; padding:20px;" class="text-muted">
                         Belum ada laporan masuk dari masyarakat.
                     </td>
                 </tr>
@@ -99,45 +101,31 @@
             </tbody>
         </table>
     </div>
+
+    @if ($laporan instanceof \Illuminate\Contracts\Pagination\Paginator)
+        <div class="pagination-wrap">{{ $laporan->links() }}</div>
+    @endif
 </div>
 
-<!-- Modal Alasan Penolakan -->
-<div id="modalTolak" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; align-items: center; justify-content: center;">
-    <div style="background: white; padding: 24px; border-radius: 12px; width: 100%; max-width: 420px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
-        <h3 style="margin-top: 0; margin-bottom: 8px;">Alasan Penolakan Laporan</h3>
-        <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 16px;">Masukkan alasan mengapa laporan ini ditolak agar masyarakat dapat memperbaikinya.</p>
+{{-- Modal Alasan Penolakan --}}
+<dialog id="modalTolak" class="modal">
+    <h3 style="margin-bottom:8px;">Alasan Penolakan Laporan</h3>
+    <p class="text-muted" style="margin-bottom:16px;">Masukkan alasan penolakan agar masyarakat dapat memperbaikinya.</p>
 
-        <form id="formTolak" method="POST">
-            @csrf
-            @method('PUT')
-            <input type="hidden" name="status" value="ditolak">
+    <form method="POST" data-submit-loading>
+        @csrf
+        @method('PUT')
+        <input type="hidden" name="status" value="ditolak">
 
-            <textarea name="alasan" rows="3" required placeholder="Contoh: Foto buram atau lokasi tidak spesifik..."
-                style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 16px; font-family: inherit;"></textarea>
+        <textarea name="alasan" rows="3" maxlength="500" required
+                  placeholder="Contoh: Foto buram atau lokasi tidak spesifik..."
+                  style="width:100%; margin-bottom:16px;"></textarea>
 
-            <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button type="button" onclick="tutupModalTolak()"
-                    style="background: #e2e8f0; color: #334155; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer;">
-                    Batal
-                </button>
-                <button type="submit"
-                    style="background: #dc2626; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer;">
-                    Kirim Penolakan
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script>
-    function bukaModalTolak(actionUrl) {
-        document.getElementById('formTolak').action = actionUrl;
-        document.getElementById('modalTolak').style.display = 'flex';
-    }
-
-    function tutupModalTolak() {
-        document.getElementById('modalTolak').style.display = 'none';
-    }
-</script>
+        <div class="action-group" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-ghost" data-close-modal>Batal</button>
+            <button type="submit" class="btn btn-danger">Kirim Penolakan</button>
+        </div>
+    </form>
+</dialog>
 
 @endsection
