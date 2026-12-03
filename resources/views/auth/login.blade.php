@@ -80,10 +80,13 @@
             var sisa = Math.ceil((selesai - Date.now()) / 1000);
 
             if (sisa <= 0) {
-                clearInterval(timer);
-
-                box.style.color = '#166534';
-                box.style.backgroundColor = '#dcfce7';
+                box.style.color = '#b45309';              // teks amber tua
+                box.style.backgroundColor = '#fffbeb';    // latar amber sangat muda
+                box.style.border = '1px solid #fde68a';   // garis tepi halus
+                box.style.borderRadius = '10px';
+                box.style.padding = '10px 14px';
+                box.style.fontSize = '14px';
+                box.style.textAlign = 'center';
                 box.textContent = 'Silahkan coba login lagi.';
 
                 tombol.disabled = false;
