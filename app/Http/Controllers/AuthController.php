@@ -36,10 +36,18 @@ class AuthController extends Controller
             return $this->responTerkunci($kunci);
         }
 
-        // Deteksi login menggunakan Email atau No HP
-        $fieldType = filter_var($credentials['identitas'], FILTER_VALIDATE_EMAIL) ? 'email' : 'no_hp';
+        $rawIdentitas = trim($credentials['identitas']);
 
-        if (Auth::attempt([$fieldType => $credentials['identitas'], 'password' => $credentials['password']])) {
+        // Deteksi login menggunakan Email atau No HP, lalu samakan formatnya
+        if (filter_var($rawIdentitas, FILTER_VALIDATE_EMAIL)) {
+            $fieldType = 'email';
+            $identitas = mb_strtolower($rawIdentitas);
+        } else {
+            $fieldType = 'no_hp';
+            $identitas = $this->normalisasiNoHp($rawIdentitas);
+        }
+
+        if (Auth::attempt([$fieldType => $identitas, 'password' => $credentials['password']])) {
             RateLimiter::clear($kunci); // login berhasil -> hitungan gagal direset
 
             $request->session()->regenerate();
@@ -71,8 +79,8 @@ class AuthController extends Controller
     }
 
     /**
-     * - Kunci hitungan = identitas (email/no HP) + IP.
-     * - Jadi satu orang yang salah password tidak mengunci orang lain.
+     * Kunci hitungan = identitas (email/no HP) + IP.
+     * Jadi satu orang yang salah password tidak mengunci orang lain.
      */
     private function kunciLogin(Request $request): string
     {
@@ -98,24 +106,48 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        // Normalisasi email dan no_hp sebelum masuk proses validasi
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email'))),
+            'no_hp' => $this->normalisasiNoHp((string) $request->input('no_hp')),
+        ]);
+
         $validated = $request->validate([
-            'nama' => 'required|string|max:100',
-            'email' => 'required|email|unique:pengguna,email',
-            'no_hp' => 'required|string|max:20',
-            'alamat' => 'required|string',
+            'nama'     => 'required|string|max:100',
+            'email'    => 'required|email|unique:pengguna,email',
+            'no_hp'    => 'required|string|digits_between:10,15|unique:pengguna,no_hp',
+            'alamat'   => 'required|string',
             'password' => 'required|string|min:8',
+        ], [
+            'email.unique'         => 'Email ini sudah terdaftar.',
+            'no_hp.unique'         => 'Nomor HP ini sudah terdaftar, Gunakan nomor lain.',
+            'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 sampai 15 digit angka.',
         ]);
 
         User::create([
-            'nama' => $validated['nama'],
-            'email' => $validated['email'],
-            'no_hp' => $validated['no_hp'],
-            'alamat' => $validated['alamat'],
+            'nama'     => trim($validated['nama']),
+            'email'    => $validated['email'],
+            'no_hp'    => $validated['no_hp'],
+            'alamat'   => trim($validated['alamat']),
             'password' => Hash::make($validated['password']),
-            'role' => 'user',
+            'role'     => 'user',
         ]);
 
         return redirect()->route('login')->with('success', 'Registrasi berhasil. Silakan login.');
+    }
+
+    /**
+     * Menghapus spasi/tanda hubung dan menyeragamkan awalan +62 / 62 menjadi 0
+     */
+    private function normalisasiNoHp(string $noHp): string
+    {
+        $angka = preg_replace('/[^0-9]/', '', $noHp);
+
+        if (str_starts_with($angka, '62')) {
+            return '0' . substr($angka, 2);
+        }
+
+        return $angka;
     }
 
     public function logout(Request $request)

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('password', 255);
             $table->enum('role', ['user', 'admin']);
             $table->text('alamat')->nullable();
-            $table->string('no_hp', 20)->nullable();
+            $table->string('no_hp', 20)->unique()->change();
             $table->string('instansi', 100)->nullable();
             $table->timestamps();
         });
