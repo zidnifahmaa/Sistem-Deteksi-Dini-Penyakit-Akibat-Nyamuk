@@ -9,6 +9,10 @@
     <link rel="stylesheet" href="{{ asset('style.css') }}">
 </head>
 <body>
+
+    <button class="menu-toggle" type="button" aria-label="Buka menu"
+            onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+            
     <div class="app-shell">
         @include('partials.nav')
 
@@ -16,5 +20,7 @@
             @yield('content')
         </main>
     </div>
+
+    <script src="{{ asset('app.js') }}" defer></script>
 </body>
 </html>

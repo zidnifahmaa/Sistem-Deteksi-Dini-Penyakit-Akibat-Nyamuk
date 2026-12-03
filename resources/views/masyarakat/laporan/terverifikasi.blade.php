@@ -3,7 +3,6 @@
 @section('content')
 <div class="page-head">
     <div class="page-head-icon">
-        <!-- Ikon opsional untuk header -->
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width: 20px; height: 20px;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
     </div>
     <div>
@@ -12,17 +11,21 @@
     </div>
 </div>
 
+@include('partials.alert')
+
 <div class="card">
-    <!-- Toolbar Search & Filter yang Rapi -->
-    <div class="toolbar">
+    <form method="GET" action="{{ url()->current() }}" class="toolbar">
         <div class="search-box">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
-            <input type="text" placeholder="Cari laporan berdasarkan lokasi atau penyakit...">
+            <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari laporan berdasarkan lokasi atau penyakit...">
         </div>
-        <button type="button" class="btn btn-outline btn-sm">Filter</button>
-    </div>
+        <input type="month" name="bulan" value="{{ request('bulan') }}" aria-label="Filter bulan">
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        @if (request()->filled('q') || request()->filled('bulan'))
+            <a href="{{ url()->current() }}" class="btn btn-ghost btn-sm">Reset</a>
+        @endif
+    </form>
 
-    <!-- Tabel Data -->
     <div class="table-wrap">
         <table>
             <thead>
@@ -37,29 +40,77 @@
             </thead>
             <tbody>
                 @forelse($laporan as $item)
+                @php
+                    $rowId = $item->id_laporan ?? $item->id;
+                @endphp
                 <tr>
                     <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('Y-m-d') }}</td>
                     <td>{{ $item->lokasi }}</td>
-                    <td>{{ \Illuminate\Support\Str::limit($item->deskripsi, 20) }}</td>
+                    <td>{{ $item->jenis_penyakit ?? \Illuminate\Support\Str::limit($item->deskripsi, 20) }}</td>
                     <td>{{ \Illuminate\Support\Str::limit($item->gejala, 40) }}</td>
-                    <td>
-                        <span class="badge badge-success">
-                            Terverifikasi
-                        </span>
-                    </td>
+                    <td><span class="badge badge-success">Terverifikasi</span></td>
                     <td style="text-align: right;">
-                        <a href="#" style="color: var(--primary); font-weight: 600;">Detail</a>
+                        <button type="button" class="btn btn-ghost btn-sm" style="color: var(--primary); font-weight: 600;"
+                                data-open-modal="detail-{{ $rowId }}">Detail</button>
                     </td>
                 </tr>
                 @empty
                 <tr>
                     <td colspan="6" style="text-align: center; color: var(--muted); padding: 24px;">
-                        Belum ada laporan yang diverifikasi.
+                        @if (request()->filled('q') || request()->filled('bulan'))
+                            Tidak ada laporan yang cocok dengan pencarian.
+                        @else
+                            Belum ada laporan yang diverifikasi.
+                        @endif
                     </td>
                 </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
+
+    @if ($laporan instanceof \Illuminate\Contracts\Pagination\Paginator)
+        <div class="pagination-wrap">{{ $laporan->withQueryString()->links() }}</div>
+    @endif
 </div>
+
+{{-- Modal detail, satu per laporan --}}
+@foreach($laporan as $item)
+@php
+    $rowId = $item->id_laporan ?? $item->id;
+    $fotoModalSrc = null;
+
+    if (!empty($item->foto) && is_string($item->foto)) {
+        $rawFoto = trim($item->foto);
+
+        if (preg_match('/^https:\/\//i', $rawFoto)) {
+            $validUrl = filter_var($rawFoto, FILTER_VALIDATE_URL);
+            $scheme = $validUrl ? strtolower((string) parse_url($validUrl, PHP_URL_SCHEME)) : '';
+            if ($validUrl && $scheme === 'https') {
+                $fotoModalSrc = $validUrl;
+            }
+        } elseif (!preg_match('/^[a-z][a-z0-9+\-.]*:/i', $rawFoto) && !str_contains($rawFoto, '..')) {
+            $fotoModalSrc = asset('storage/' . ltrim($rawFoto, '/'));
+        }
+    }
+@endphp
+<dialog id="detail-{{ $rowId }}" class="modal">
+    <h3 style="margin-bottom:12px;">Detail Laporan</h3>
+    <p><strong>Tanggal:</strong> {{ \Carbon\Carbon::parse($item->tanggal)->format('d M Y') }}</p>
+    <p><strong>Lokasi:</strong> {{ $item->lokasi }}</p>
+    <p><strong>Gejala:</strong> {{ $item->gejala }}</p>
+    <p><strong>Deskripsi:</strong> {{ $item->deskripsi }}</p>
+    <p><strong>Status:</strong> Terverifikasi</p>
+
+    @if (!empty($item->catatan))
+        <p><strong>Catatan penanganan:</strong> {{ $item->catatan }}</p>
+    @endif
+
+    @if ($fotoModalSrc)
+        <img src="{{ $fotoModalSrc }}" alt="Foto laporan" loading="lazy" style="max-width:100%;border-radius:10px;margin:10px 0;">
+    @endif
+
+    <button type="button" class="btn btn-primary" data-close-modal>Tutup</button>
+</dialog>
+@endforeach
 @endsection
