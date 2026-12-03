@@ -133,23 +133,33 @@ class AdminController extends Controller
     // 2. Menyimpan data pengguna baru ke database Aiven
     public function simpanPengguna(Request $request)
     {
-        $request->validate([
-            'nama'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:pengguna,email|max:255',
-            'password' => 'required|string|min:6',
-            'no_hp'    => 'nullable|string|max:20',
-            'alamat'   => 'nullable|string',
-            'role'     => 'required|string',
-        ]);
+        // Samakan format email dan nomor HP sebelum divalidasi
+    $request->merge([
+        'email' => mb_strtolower(trim((string) $request->input('email'))),
+        'no_hp' => $this->normalisasiNoHp((string) $request->input('no_hp')),
+    ]);
 
-        Pengguna::create([
-            'nama'     => $request->nama,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password), // Enskripsi password agar aman
-            'no_hp'    => $request->no_hp,
-            'alamat'   => $request->alamat,
-            'role'     => $request->role,
-        ]);
+    $validated = $request->validate([
+        'nama'     => 'required|string|max:100',
+        'email'    => 'required|email|unique:pengguna,email',
+        'password' => 'required|string|min:8',
+        'no_hp'    => 'required|string|digits_between:10,15|unique:pengguna,no_hp',
+        'alamat'   => 'required|string',
+        'role'     => 'required|in:user,admin',
+    ], [
+        'email.unique'         => 'Email ini sudah digunakan oleh akun lain.',
+        'no_hp.unique'         => 'Nomor HP ini sudah terdaftar pada akun lain.',
+        'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 sampai 15 digit angka.',
+    ]);
+
+    Pengguna::create([
+        'nama'     => trim($validated['nama']),
+        'email'    => $validated['email'],
+        'password' => Hash::make($validated['password']),
+        'no_hp'    => $validated['no_hp'],
+        'alamat'   => trim($validated['alamat']),
+        'role'     => $validated['role'],
+    ]);
 
         return redirect()->route('admin.pengguna.index')->with('success', 'Pengguna baru berhasil ditambahkan!');
     }
@@ -221,5 +231,16 @@ class AdminController extends Controller
                 ->update(['status' => 'sudah_dibaca']);
 
         return redirect()->back()->with('success', 'Semua notifikasi telah ditandai sudah dibaca.');
+}
+
+private function normalisasiNoHp(string $noHp): string
+{
+    $angka = preg_replace('/[^0-9]/', '', $noHp);
+
+    if (str_starts_with($angka, '62')) {
+        return '0' . substr($angka, 2);
+    }
+
+    return $angka;
 }
 }

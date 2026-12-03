@@ -9,7 +9,6 @@
     </div>
 </div>
 
-@include('partials.alert')
 
 <div class="card" style="max-width: 600px; padding: 24px;">
     <form action="{{ route('admin.pengguna.store') }}" method="POST">
@@ -17,36 +16,53 @@
 
         <div class="field" style="margin-bottom: 16px;">
             <label style="font-weight: 600; display: block; margin-bottom: 6px;">Nama Lengkap *</label>
-            <input type="text" name="nama" value="{{ old('nama') }}" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+            <input type="text" name="nama" value="{{ old('nama') }}" placeholder="Masukkan nama lengkap" class="form-control @error('nama') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('nama') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
+            @error('nama')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="field" style="margin-bottom: 16px;">
             <label style="font-weight: 600; display: block; margin-bottom: 6px;">Email *</label>
-            <input type="email" name="email" value="{{ old('email') }}" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+            <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" class="form-control @error('email') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('email') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
+            @error('email')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="field" style="margin-bottom: 16px;">
             <label style="font-weight: 600; display: block; margin-bottom: 6px;">Password *</label>
-            <input type="password" name="password" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+            <input type="password" name="password" placeholder="Minimal 8 karakter" class="form-control @error('password') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('password') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
+            @error('password')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="field" style="margin-bottom: 16px;">
-            <label style="font-weight: 600; display: block; margin-bottom: 6px;">No. HP</label>
-            <input type="text" name="no_hp" value="{{ old('no_hp') }}" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">No. HP *</label>
+            <input type="tel" name="no_hp" value="{{ old('no_hp') }}" placeholder="08xxxxxxxxxx" class="form-control @error('no_hp') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('no_hp') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
+            @error('no_hp')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="field" style="margin-bottom: 16px;">
-            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Alamat</label>
-            <textarea name="alamat" rows="2" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">{{ old('alamat') }}</textarea>
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Alamat *</label>
+            <textarea name="alamat" rows="2" placeholder="Masukkan alamat lengkap" class="form-control @error('alamat') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('alamat') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>{{ old('alamat') }}</textarea>
+            @error('alamat')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="field" style="margin-bottom: 20px;">
             <label style="font-weight: 600; display: block; margin-bottom: 6px;">Role *</label>
-            <select name="role" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
-                <!-- Sesuaikan value dengan format di database Aiven Anda -->
+            <select name="role" class="form-control @error('role') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('role') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
                 <option value="user" {{ old('role') === 'user' ? 'selected' : '' }}>user</option>
                 <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>admin</option>
             </select>
+            @error('role')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div style="display: flex; gap: 10px;">
