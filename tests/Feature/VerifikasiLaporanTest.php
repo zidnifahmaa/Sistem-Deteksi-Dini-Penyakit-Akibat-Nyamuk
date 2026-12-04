@@ -178,4 +178,29 @@ class VerifikasiLaporanTest extends TestCase
         $this->assertStringContainsString('Fogging segera dan rujukan RSUD', $masyarakatHtml);
         $this->assertStringContainsString('Admin Medis', $masyarakatHtml);
     }
+
+    public function test_admin_edit_pengguna_and_nav_fallback_render_admin_navbar(): void
+    {
+        $admin = $this->makeAdminUser();
+        $this->actingAs($admin);
+
+        $pengguna = new Pengguna([
+            'nama' => 'Warga Edit',
+            'email' => 'warga@example.com',
+            'no_hp' => '081234567890',
+            'alamat' => 'Jl. Test',
+            'role' => 'user',
+        ]);
+        $pengguna->id_user = 15;
+
+        // Bahkan jika $role tidak diteruskan ke view, nav fallback tetap memakai role admin dari auth user
+        $editHtml = view('admin.pengguna.edit', [
+            'pengguna' => $pengguna,
+        ])->render();
+
+        $this->assertStringContainsString('Portal Admin', $editHtml);
+        $this->assertStringContainsString(route('admin.dashboard'), $editHtml);
+        $this->assertStringContainsString(route('admin.pengguna.index'), $editHtml);
+        $this->assertStringNotContainsString(route('masyarakat.dashboard'), $editHtml);
+    }
 }

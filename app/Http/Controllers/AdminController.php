@@ -85,7 +85,12 @@ class AdminController extends Controller
     {
         $pengguna = Pengguna::where('id_user', $id)->firstOrFail();
 
-        return view('admin.pengguna.edit', compact('pengguna')); // sesuaikan nama view jika berbeda
+        return view('admin.pengguna.edit', [
+            'pageTitle'  => 'Edit Pengguna — Portal Admin',
+            'role'       => 'admin',
+            'activePage' => 'kelola-pengguna',
+            'pengguna'   => $pengguna,
+        ]);
     }
 
     // 2. Menyimpan perubahan data ke database

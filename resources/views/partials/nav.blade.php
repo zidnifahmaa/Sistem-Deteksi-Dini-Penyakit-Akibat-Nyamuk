@@ -1,3 +1,6 @@
+@php
+    $navRole = $role ?? (strtolower(trim((string) (auth()->user()->role ?? ''))) === 'admin' ? 'admin' : 'masyarakat');
+@endphp
 <aside class="sidebar">
     <div class="brand">
         <div class="brand-icon">
@@ -9,13 +12,13 @@
         </div>
         <div class="brand-text">
             <div class="brand-title">Deteksi Nyamuk</div>
-            <div class="brand-sub">{{ ($role ?? 'masyarakat') === 'admin' ? 'Portal Admin' : 'Portal Masyarakat' }}</div>
+            <div class="brand-sub">{{ $navRole === 'admin' ? 'Portal Admin' : 'Portal Masyarakat' }}</div>
         </div>
     </div>
 
     <div class="nav-label">MENU</div>
 
-    @if (($role ?? 'masyarakat') === 'admin')
+    @if ($navRole === 'admin')
         <a class="nav-item {{ ($activePage ?? '') === 'dashboard' ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
             Dashboard
