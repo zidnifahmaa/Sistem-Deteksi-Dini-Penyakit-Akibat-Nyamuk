@@ -7,7 +7,7 @@
     </div>
     <div>
         <h1>Dashboard Admin</h1>
-        <p>Selamat datang, {{ auth()->user()->name ?? 'Administrator' }}</p>
+        <p>Selamat datang, {{ auth()->user()->nama ?? auth()->user()->name ?? 'Administrator' }}</p>
     </div>
 </div>
 
@@ -46,22 +46,44 @@
                     <th>Pelapor</th>
                     <th>Lokasi</th>
                     <th>Jenis Penyakit</th>
+                    <th>Tingkat Resiko</th>
                     <th>Tanggal</th>
                     <th>Status</th>
                 </tr>
             </thead>
             <tbody>
+                @php
+                    $resikoBadgeMap = [
+                        'rendah' => 'badge-success',
+                        'sedang' => 'badge-warn',
+                        'tinggi' => 'badge-danger',
+                        'kritis' => 'badge-critical',
+                    ];
+                @endphp
                 @forelse ($laporanTerbaru as $laporan)
+                    @php
+                        $resikoKey = strtolower(trim((string) ($laporan->tingkat_resiko ?? '')));
+                        $resikoBadge = $resikoBadgeMap[$resikoKey] ?? 'badge-muted';
+                    @endphp
                     <tr>
                         <td>{{ $laporan->user->nama ?? '-' }}</td>
                         <td>{{ $laporan->lokasi }}</td>
-                        <td>{{ $laporan->jenis_penyakit }}</td>
+                        <td>{{ $laporan->jenis_penyakit ?? '-' }}</td>
+                        <td>
+                            @if (!empty($laporan->tingkat_resiko))
+                                <span class="badge {{ $resikoBadge }}">{{ $laporan->labelTingkatResiko() }}</span>
+                            @else
+                                <span class="text-muted">-</span>
+                            @endif
+                        </td>
                         <td>{{ $laporan->created_at->translatedFormat('d M Y') }}</td>
                         <td>
                             @if ($laporan->status === 'pending')
                                 <span class="badge badge-warn">Pending</span>
                             @elseif ($laporan->status === 'terverifikasi')
                                 <span class="badge badge-success">Terverifikasi</span>
+                            @elseif ($laporan->status === 'ditolak')
+                                <span class="badge badge-danger">Ditolak</span>
                             @else
                                 <span class="badge">{{ ucfirst($laporan->status) }}</span>
                             @endif
@@ -69,7 +91,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align:center;padding:16px;">Belum ada laporan masuk.</td>
+                        <td colspan="6" style="text-align:center;padding:16px;">Belum ada laporan masuk.</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -10,6 +10,7 @@ use App\Models\Notifikasi;
 use App\Models\RiwayatPenanganan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
@@ -184,69 +185,166 @@ class AdminController extends Controller
     }
 
     // 1. Menampilkan daftar laporan masuk di halaman verifikasi
-    public function verifikasiLaporan()
+    public function verifikasiLaporan(Request $request)
     {
-        // Ambil semua data laporan, bisa diurutkan dari yang terbaru
-        $laporan = Laporan::with('user')->orderBy('created_at', 'desc')->get();
+        $statusFilter = strtolower(trim((string) $request->query('status', 'semua')));
+        if (!in_array($statusFilter, ['semua', 'pending', 'terverifikasi', 'ditolak'], true)) {
+            $statusFilter = 'semua';
+        }
+
+        $keyword = trim((string) $request->query('q', ''));
+
+        $countsByStatus = Laporan::select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $counts = [
+            'semua' => (int) $countsByStatus->sum(),
+            'pending' => (int) ($countsByStatus['pending'] ?? 0),
+            'terverifikasi' => (int) ($countsByStatus['terverifikasi'] ?? 0),
+            'ditolak' => (int) ($countsByStatus['ditolak'] ?? 0),
+        ];
+
+        $query = Laporan::with(['user', 'verifikator']);
+
+        if ($statusFilter !== 'semua') {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($keyword !== '') {
+            $like = '%' . $keyword . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('lokasi', 'like', $like)
+                    ->orWhere('gejala', 'like', $like)
+                    ->orWhere('deskripsi', 'like', $like)
+                    ->orWhere('jenis_penyakit', 'like', $like)
+                    ->orWhereHas('user', fn ($u) => $u->where('nama', 'like', $like));
+            });
+        }
+
+        $laporan = $query
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('created_at')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.laporan.verifikasi', [
             'pageTitle' => 'Verifikasi Laporan — Portal Admin',
             'role' => 'admin',
             'activePage' => 'verifikasi-laporan',
-            'laporan' => $laporan
+            'laporan' => $laporan,
+            'statusFilter' => $statusFilter,
+            'keyword' => $keyword,
+            'counts' => $counts,
         ]);
     }
 
 
-    // 2. Memproses perubahan status (Terima / Tolak)
+    // 2. Memproses perubahan status (Verifikasi / Tolak)
     public function updateStatusLaporan(Request $request, $id)
-{
-    $request->validate([
-        'status' => 'required|in:terverifikasi,ditolak',
-        'alasan' => 'required_if:status,ditolak|nullable|string|max:500',
-    ], [
-        'alasan.required_if' => 'Alasan penolakan wajib diisi.',
-    ]);
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:terverifikasi,ditolak',
+            'jenis_penyakit' => 'required_if:status,terverifikasi|nullable|string|max:100',
+            'jenis_penyakit_lainnya' => 'required_if:jenis_penyakit,Lainnya|nullable|string|max:100',
+            'tingkat_resiko' => 'required_if:status,terverifikasi|nullable|in:rendah,sedang,tinggi,kritis',
+            'tindak_lanjut' => 'required_if:status,terverifikasi|nullable|string|max:1000',
+            'alasan' => 'required_if:status,ditolak|nullable|string|max:500',
+        ], [
+            'jenis_penyakit.required_if' => 'Jenis penyakit wajib dipilih saat memverifikasi laporan.',
+            'jenis_penyakit_lainnya.required_if' => 'Sebutkan nama jenis penyakit lainnya.',
+            'tingkat_resiko.required_if' => 'Tingkat resiko wajib dipilih.',
+            'tingkat_resiko.in' => 'Tingkat resiko tidak valid.',
+            'tindak_lanjut.required_if' => 'Tindak lanjut penanganan wajib diisi.',
+            'alasan.required_if' => 'Alasan penolakan wajib diisi.',
+        ]);
 
-    $diverifikasi = $request->status === 'terverifikasi';
+        $diverifikasi = $validated['status'] === 'terverifikasi';
+        $jenisPenyakit = null;
+        $tingkatResiko = null;
+        $tindakLanjut = null;
+        $alasanPenolakan = null;
 
-    $sudahDiproses = DB::transaction(function () use ($request, $id, $diverifikasi) {
-        $laporan = Laporan::whereKey($id)->lockForUpdate()->firstOrFail();
-
-        if ($laporan->status !== 'pending') {
-            return true;
+        if ($diverifikasi) {
+            $jenisPenyakit = trim((string) $validated['jenis_penyakit']);
+            if ($jenisPenyakit === 'Lainnya') {
+                $jenisPenyakit = trim((string) ($validated['jenis_penyakit_lainnya'] ?? ''));
+            }
+            $tingkatResiko = $validated['tingkat_resiko'];
+            $tindakLanjut = trim((string) $validated['tindak_lanjut']);
+        } else {
+            $alasanPenolakan = trim((string) $validated['alasan']);
         }
 
-        $laporan->update(['status' => $request->status]);
+        $sudahDiproses = DB::transaction(function () use (
+            $id,
+            $validated,
+            $diverifikasi,
+            $jenisPenyakit,
+            $tingkatResiko,
+            $tindakLanjut,
+            $alasanPenolakan
+        ) {
+            $laporan = Laporan::whereKey($id)->lockForUpdate()->firstOrFail();
 
-        RiwayatPenanganan::create([
-            'id_laporan' => $laporan->id,
-            'id_admin'   => Auth::user()->id_user,
-            'tindakan'   => $diverifikasi ? 'Laporan diverifikasi' : 'Laporan ditolak',
-            'keterangan' => $diverifikasi ? null : $request->alasan,
-            'tanggal'    => now()->toDateString(),
-        ]);
+            if ($laporan->status !== 'pending') {
+                return true;
+            }
 
-        Notifikasi::create([
-            'id_user'    => $laporan->id_user,
-            'id_laporan' => $laporan->id,
-            'pesan'      => $diverifikasi
-                ? 'Laporan Anda di ' . $laporan->lokasi . ' telah diverifikasi.'
-                : 'Laporan Anda di ' . $laporan->lokasi . ' ditolak. Alasan: ' . $request->alasan,
-            'tanggal'    => now()->toDateString(),
-        ]);
+            $adminId = Auth::user()->id_user;
+            $verifiedAt = now();
 
-        return false;
-    });
+            $updateData = [
+                'status' => $validated['status'],
+                'diverifikasi_oleh' => $adminId,
+                'verified_at' => $verifiedAt,
+            ];
 
-    if ($sudahDiproses) {
-        return back()->with('error', 'Laporan ini sudah diproses sebelumnya.');
+            if ($diverifikasi) {
+                $updateData['jenis_penyakit'] = $jenisPenyakit;
+                $updateData['tingkat_resiko'] = $tingkatResiko;
+                $updateData['tindak_lanjut'] = $tindakLanjut;
+                $updateData['alasan_penolakan'] = null;
+            } else {
+                $updateData['alasan_penolakan'] = $alasanPenolakan;
+            }
+
+            $laporan->update($updateData);
+
+            $labelResiko = $tingkatResiko ? ucfirst($tingkatResiko) : '-';
+
+            RiwayatPenanganan::create([
+                'id_laporan' => $laporan->id,
+                'id_admin' => $adminId,
+                'tindakan' => $diverifikasi
+                    ? "Laporan diverifikasi ({$jenisPenyakit} - Resiko {$labelResiko})"
+                    : 'Laporan ditolak',
+                'keterangan' => $diverifikasi ? $tindakLanjut : $alasanPenolakan,
+                'tanggal' => $verifiedAt->toDateString(),
+            ]);
+
+            $pesanNotif = $diverifikasi
+                ? Str::limit("Laporan Anda di {$laporan->lokasi} terverifikasi ({$jenisPenyakit}, resiko {$labelResiko}). Tindak lanjut: {$tindakLanjut}", 250)
+                : Str::limit("Laporan Anda di {$laporan->lokasi} ditolak. Alasan: {$alasanPenolakan}", 250);
+
+            Notifikasi::create([
+                'id_user' => $laporan->id_user,
+                'id_laporan' => $laporan->id,
+                'pesan' => $pesanNotif,
+                'tanggal' => $verifiedAt->toDateString(),
+            ]);
+
+            return false;
+        });
+
+        if ($sudahDiproses) {
+            return back()->with('error', 'Laporan ini sudah diproses sebelumnya.');
+        }
+
+        return redirect()->back()->with('success', $diverifikasi
+            ? 'Laporan berhasil diverifikasi beserta hasil klasifikasi & tindak lanjut.'
+            : 'Laporan berhasil ditolak.');
     }
-
-    return redirect()->back()->with('success', $diverifikasi
-        ? 'Laporan berhasil diverifikasi.'
-        : 'Laporan berhasil ditolak.');
-}
     public function tandaiSemuaDibaca()
     {
         $idAdmin = Auth::user()->id_user;

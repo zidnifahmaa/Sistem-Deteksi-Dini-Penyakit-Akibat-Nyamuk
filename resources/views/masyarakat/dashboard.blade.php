@@ -89,7 +89,12 @@
                             <tr>
                                 <td>{{ $laporan->created_at->format('Y-m-d') }}</td>
                                 <td>{{ $laporan->lokasi }}</td>
-                                <td>{{ $laporan->jenis_penyakit ?? \Illuminate\Support\Str::limit($laporan->deskripsi, 20) }}</td>
+                                <td>
+                                    {{ $laporan->jenis_penyakit ?? \Illuminate\Support\Str::limit($laporan->deskripsi, 20) }}
+                                    @if (!empty($laporan->tingkat_resiko))
+                                        <small style="display:block; color:var(--muted);">Resiko: {{ $laporan->labelTingkatResiko() }}</small>
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($laporan->status === 'terverifikasi')
                                         <span class="badge badge-success">Terverifikasi</span>

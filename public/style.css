@@ -210,6 +210,7 @@ tr:last-child td { border-bottom: none; }
 .badge-warn { background: var(--warn-soft); color: var(--warn); }
 .badge-success { background: var(--success-soft); color: var(--success); }
 .badge-danger { background: var(--danger-soft); color: var(--primary-dark); }
+.badge-critical { background: var(--primary-dark); color: #fff; }
 .badge-muted { background: var(--field-bg); color: var(--muted); }
 
 /* ---------- Toolbar / search ---------- */
@@ -405,3 +406,19 @@ input[data-submit-locked="true"]:disabled {
     pointer-events: none;
     transform: none;
 }
+
+/* ---------- Modal verifikasi & ringkasan ---------- */
+.modal-wide { max-width: 560px; }
+.modal-summary {
+    background: var(--field-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: 12.5px;
+    display: grid;
+    gap: 6px;
+}
+.modal-summary-row { display: flex; gap: 8px; }
+.modal-summary-row strong { min-width: 82px; color: var(--muted); font-weight: 600; }
+.tabs { flex-wrap: wrap; }

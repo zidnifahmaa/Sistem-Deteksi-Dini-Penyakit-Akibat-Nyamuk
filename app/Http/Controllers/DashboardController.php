@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Laporan;
 use App\Models\Notifikasi;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -128,19 +129,38 @@ class DashboardController extends Controller
         return redirect()->back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
     }
 
-    public function laporanTerverifikasi()
-{
-    // Mengambil laporan milik user yang sedang login khusus dengan status 'terverifikasi'
-    $laporanTerverifikasi = Laporan::where('id_user', Auth::id())
-                                   ->where('status', 'terverifikasi')
-                                   ->orderBy('tanggal', 'desc')
-                                   ->get();
+    public function laporanTerverifikasi(Request $request)
+    {
+        $query = Laporan::with('verifikator')
+            ->where('id_user', Auth::id())
+            ->where('status', 'terverifikasi');
 
-    return view('masyarakat.laporan.terverifikasi', [
-        'pageTitle' => 'Laporan Terverifikasi — Masyarakat',
-        'role' => 'masyarakat',
-        'activePage' => 'laporan-terverifikasi',
-        'laporan' => $laporanTerverifikasi // Mengirim data ke tampilan blade
-    ]);
-}
+        if ($request->filled('q')) {
+            $like = '%' . trim((string) $request->query('q')) . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('lokasi', 'like', $like)
+                    ->orWhere('jenis_penyakit', 'like', $like)
+                    ->orWhere('gejala', 'like', $like)
+                    ->orWhere('tindak_lanjut', 'like', $like);
+            });
+        }
+
+        if ($request->filled('bulan') && preg_match('/^\d{4}-\d{2}$/', (string) $request->query('bulan'))) {
+            [$tahun, $bulan] = explode('-', (string) $request->query('bulan'));
+            $query->whereYear('tanggal', (int) $tahun)->whereMonth('tanggal', (int) $bulan);
+        }
+
+        $laporanTerverifikasi = $query
+            ->orderByDesc('verified_at')
+            ->orderByDesc('tanggal')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('masyarakat.laporan.terverifikasi', [
+            'pageTitle' => 'Laporan Terverifikasi — Masyarakat',
+            'role' => 'masyarakat',
+            'activePage' => 'laporan-terverifikasi',
+            'laporan' => $laporanTerverifikasi,
+        ]);
+    }
 }

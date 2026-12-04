@@ -1,0 +1,181 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Laporan;
+use App\Models\Pengguna;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ViewErrorBag;
+use Tests\TestCase;
+
+class VerifikasiLaporanTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Cache::flush();
+        $this->startSession();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        View::share('errors', new ViewErrorBag());
+    }
+
+    private function makeAdminUser(): User
+    {
+        $admin = new User([
+            'nama' => 'Admin Medis',
+            'email' => 'admin.medis@example.com',
+            'role' => 'admin',
+        ]);
+        $admin->id_user = 99;
+
+        return $admin;
+    }
+
+    public function test_laporan_model_supports_all_verification_fields(): void
+    {
+        $admin = new Pengguna(['nama' => 'Dr. Siti', 'role' => 'admin']);
+        $admin->id_user = 7;
+
+        $verifiedAt = Carbon::parse('2026-12-04 10:30:00');
+
+        $laporan = new Laporan([
+            'id_user' => 10,
+            'tanggal' => '2026-12-01',
+            'lokasi' => 'Jl. Mawar No. 5',
+            'gejala' => 'Demam tinggi',
+            'deskripsi' => 'Selokan tergenang',
+            'jenis_penyakit' => 'DBD',
+            'tingkat_resiko' => 'tinggi',
+            'tindak_lanjut' => 'Fogging fokus dan PSN 3M Plus',
+            'alasan_penolakan' => null,
+            'status' => 'terverifikasi',
+            'diverifikasi_oleh' => 7,
+            'verified_at' => $verifiedAt,
+        ]);
+        $laporan->setRelation('verifikator', $admin);
+
+        $this->assertSame('DBD', $laporan->jenis_penyakit);
+        $this->assertSame('tinggi', $laporan->tingkat_resiko);
+        $this->assertSame('Tinggi', $laporan->labelTingkatResiko());
+        $this->assertSame('Fogging fokus dan PSN 3M Plus', $laporan->tindak_lanjut);
+        $this->assertSame(7, $laporan->diverifikasi_oleh);
+        $this->assertInstanceOf(Carbon::class, $laporan->verified_at);
+        $this->assertSame('Dr. Siti', $laporan->verifikator->nama);
+    }
+
+    public function test_verifikasi_endpoint_validates_required_classification_fields(): void
+    {
+        $this->actingAs($this->makeAdminUser());
+
+        $response = $this->from('/verifikasi-laporan')->put('/laporan/1/status', [
+            'status' => 'terverifikasi',
+        ]);
+
+        $response->assertRedirect('/verifikasi-laporan');
+        $response->assertSessionHasErrors([
+            'jenis_penyakit',
+            'tingkat_resiko',
+            'tindak_lanjut',
+        ]);
+    }
+
+    public function test_verifikasi_endpoint_requires_custom_disease_name_when_lainnya_selected(): void
+    {
+        $this->actingAs($this->makeAdminUser());
+
+        $response = $this->from('/verifikasi-laporan')->put('/laporan/1/status', [
+            'status' => 'terverifikasi',
+            'jenis_penyakit' => 'Lainnya',
+            'jenis_penyakit_lainnya' => '',
+            'tingkat_resiko' => 'sedang',
+            'tindak_lanjut' => 'Pantau kondisi warga selama 3 hari',
+        ]);
+
+        $response->assertRedirect('/verifikasi-laporan');
+        $response->assertSessionHasErrors(['jenis_penyakit_lainnya']);
+    }
+
+    public function test_tolak_endpoint_requires_alasan(): void
+    {
+        $this->actingAs($this->makeAdminUser());
+
+        $response = $this->from('/verifikasi-laporan')->put('/laporan/1/status', [
+            'status' => 'ditolak',
+            'alasan' => '',
+        ]);
+
+        $response->assertRedirect('/verifikasi-laporan');
+        $response->assertSessionHasErrors(['alasan']);
+    }
+
+    public function test_admin_verifikasi_and_masyarakat_terverifikasi_views_render_new_fields(): void
+    {
+        $pelapor = new Pengguna(['nama' => 'Budi Warga', 'role' => 'user']);
+        $pelapor->id_user = 10;
+
+        $verifikator = new Pengguna(['nama' => 'Admin Medis', 'role' => 'admin']);
+        $verifikator->id_user = 99;
+
+        $pending = new Laporan([
+            'id_user' => 10,
+            'tanggal' => '2026-12-03',
+            'lokasi' => 'Jl. Melati No. 1',
+            'gejala' => 'Demam mendadak',
+            'deskripsi' => 'Bak mandi berjentik',
+            'status' => 'pending',
+        ]);
+        $pending->id = 1;
+        $pending->setRelation('user', $pelapor);
+
+        $verified = new Laporan([
+            'id_user' => 10,
+            'tanggal' => '2026-12-02',
+            'lokasi' => 'Jl. Kenanga No. 8',
+            'gejala' => 'Bintik merah',
+            'deskripsi' => 'Genangan air di pot',
+            'jenis_penyakit' => 'DBD',
+            'tingkat_resiko' => 'kritis',
+            'tindak_lanjut' => 'Fogging segera dan rujukan RSUD',
+            'status' => 'terverifikasi',
+            'diverifikasi_oleh' => 99,
+            'verified_at' => Carbon::parse('2026-12-04 09:15:00'),
+        ]);
+        $verified->id = 2;
+        $verified->setRelation('user', $pelapor);
+        $verified->setRelation('verifikator', $verifikator);
+
+        $adminHtml = view('admin.laporan.verifikasi', [
+            'role' => 'admin',
+            'activePage' => 'verifikasi-laporan',
+            'laporan' => collect([$pending, $verified]),
+            'statusFilter' => 'semua',
+            'keyword' => '',
+            'counts' => ['semua' => 2, 'pending' => 1, 'terverifikasi' => 1, 'ditolak' => 0],
+        ])->render();
+
+        $this->assertStringContainsString('id="modalVerifikasi"', $adminHtml);
+        $this->assertStringContainsString('name="jenis_penyakit"', $adminHtml);
+        $this->assertStringContainsString('name="tingkat_resiko"', $adminHtml);
+        $this->assertStringContainsString('name="tindak_lanjut"', $adminHtml);
+        $this->assertStringContainsString('DBD', $adminHtml);
+        $this->assertStringContainsString('Resiko Kritis', $adminHtml);
+        $this->assertStringContainsString('Fogging segera dan rujukan RSUD', $adminHtml);
+        $this->assertStringContainsString('Admin Medis', $adminHtml);
+        $this->assertStringContainsString('04 Dec 2026, 09:15', $adminHtml);
+
+        $masyarakatHtml = view('masyarakat.laporan.terverifikasi', [
+            'role' => 'masyarakat',
+            'activePage' => 'laporan-terverifikasi',
+            'laporan' => collect([$verified]),
+        ])->render();
+
+        $this->assertStringContainsString('DBD', $masyarakatHtml);
+        $this->assertStringContainsString('Kritis', $masyarakatHtml);
+        $this->assertStringContainsString('Fogging segera dan rujukan RSUD', $masyarakatHtml);
+        $this->assertStringContainsString('Admin Medis', $masyarakatHtml);
+    }
+}

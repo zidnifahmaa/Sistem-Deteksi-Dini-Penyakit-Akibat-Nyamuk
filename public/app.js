@@ -51,6 +51,68 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 3b. Modal Verifikasi Laporan (Jenis Penyakit, Tingkat Resiko, Tindak Lanjut)
+    const modalVerifikasi = document.getElementById('modalVerifikasi');
+    if (modalVerifikasi) {
+        const formVerifikasi = modalVerifikasi.querySelector('form');
+        const selectPenyakit = modalVerifikasi.querySelector('select[name="jenis_penyakit"]');
+        const wrapLainnya = modalVerifikasi.querySelector('[data-penyakit-lainnya-wrap]');
+        const inputLainnya = modalVerifikasi.querySelector('input[name="jenis_penyakit_lainnya"]');
+        const selectResiko = modalVerifikasi.querySelector('select[name="tingkat_resiko"]');
+        const textareaTindakLanjut = modalVerifikasi.querySelector('textarea[name="tindak_lanjut"]');
+
+        const syncLainnyaField = () => {
+            const isLainnya = selectPenyakit && selectPenyakit.value === 'Lainnya';
+            if (wrapLainnya) {
+                wrapLainnya.style.display = isLainnya ? 'block' : 'none';
+            }
+            if (inputLainnya) {
+                inputLainnya.required = Boolean(isLainnya);
+                if (!isLainnya) {
+                    inputLainnya.value = '';
+                }
+            }
+        };
+
+        if (selectPenyakit) {
+            selectPenyakit.addEventListener('change', syncLainnyaField);
+        }
+
+        document.querySelectorAll('[data-verifikasi-url]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const actionUrl = btn.getAttribute('data-verifikasi-url');
+                if (formVerifikasi && actionUrl) {
+                    formVerifikasi.setAttribute('action', actionUrl);
+                }
+
+                const mapFields = {
+                    pelapor: btn.getAttribute('data-pelapor') || '-',
+                    tanggal: btn.getAttribute('data-tanggal') || '-',
+                    lokasi: btn.getAttribute('data-lokasi') || '-',
+                    gejala: btn.getAttribute('data-gejala') || '-',
+                    deskripsi: btn.getAttribute('data-deskripsi') || '-',
+                };
+
+                Object.entries(mapFields).forEach(([key, val]) => {
+                    const target = modalVerifikasi.querySelector(`[data-summary-${key}]`);
+                    if (target) {
+                        target.textContent = val;
+                    }
+                });
+
+                if (selectPenyakit) selectPenyakit.value = '';
+                if (inputLainnya) inputLainnya.value = '';
+                if (selectResiko) selectResiko.value = '';
+                if (textareaTindakLanjut) textareaTindakLanjut.value = '';
+                syncLainnyaField();
+
+                if (typeof modalVerifikasi.showModal === 'function') {
+                    modalVerifikasi.showModal();
+                }
+            });
+        });
+    }
+
     // 4. State loading & anti double submit untuk seluruh form
 });
 

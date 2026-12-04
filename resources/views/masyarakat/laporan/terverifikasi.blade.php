@@ -27,12 +27,21 @@
     </form>
 
     <div class="table-wrap">
+        @php
+            $resikoBadgeMap = [
+                'rendah' => 'badge-success',
+                'sedang' => 'badge-warn',
+                'tinggi' => 'badge-danger',
+                'kritis' => 'badge-critical',
+            ];
+        @endphp
         <table>
             <thead>
                 <tr>
                     <th>Tanggal</th>
                     <th>Lokasi</th>
                     <th>Jenis Penyakit</th>
+                    <th>Tingkat Resiko</th>
                     <th>Gejala</th>
                     <th>Status</th>
                     <th style="text-align: right;">Aksi</th>
@@ -42,11 +51,20 @@
                 @forelse($laporan as $item)
                 @php
                     $rowId = $item->id_laporan ?? $item->id;
+                    $resikoKey = strtolower(trim((string) ($item->tingkat_resiko ?? '')));
+                    $resikoBadge = $resikoBadgeMap[$resikoKey] ?? 'badge-muted';
                 @endphp
                 <tr>
                     <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('Y-m-d') }}</td>
                     <td>{{ $item->lokasi }}</td>
                     <td>{{ $item->jenis_penyakit ?? \Illuminate\Support\Str::limit($item->deskripsi, 20) }}</td>
+                    <td>
+                        @if(!empty($item->tingkat_resiko))
+                            <span class="badge {{ $resikoBadge }}">{{ $item->labelTingkatResiko() }}</span>
+                        @else
+                            <span class="text-muted">-</span>
+                        @endif
+                    </td>
                     <td>{{ \Illuminate\Support\Str::limit($item->gejala, 40) }}</td>
                     <td><span class="badge badge-success">Terverifikasi</span></td>
                     <td style="text-align: right;">
@@ -56,7 +74,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" style="text-align: center; color: var(--muted); padding: 24px;">
+                    <td colspan="7" style="text-align: center; color: var(--muted); padding: 24px;">
                         @if (request()->filled('q') || request()->filled('bulan'))
                             Tidak ada laporan yang cocok dengan pencarian.
                         @else
@@ -94,17 +112,18 @@
         }
     }
 @endphp
-<dialog id="detail-{{ $rowId }}" class="modal">
-    <h3 style="margin-bottom:12px;">Detail Laporan</h3>
-    <p><strong>Tanggal:</strong> {{ \Carbon\Carbon::parse($item->tanggal)->format('d M Y') }}</p>
-    <p><strong>Lokasi:</strong> {{ $item->lokasi }}</p>
-    <p><strong>Gejala:</strong> {{ $item->gejala }}</p>
-    <p><strong>Deskripsi:</strong> {{ $item->deskripsi }}</p>
-    <p><strong>Status:</strong> Terverifikasi</p>
-
-    @if (!empty($item->catatan))
-        <p><strong>Catatan penanganan:</strong> {{ $item->catatan }}</p>
-    @endif
+<dialog id="detail-{{ $rowId }}" class="modal modal-wide">
+    <h3 style="margin-bottom:12px;">Detail Laporan Terverifikasi</h3>
+    <div class="modal-summary">
+        <div class="modal-summary-row"><strong>Tanggal</strong><span>{{ \Carbon\Carbon::parse($item->tanggal)->format('d M Y') }}</span></div>
+        <div class="modal-summary-row"><strong>Lokasi</strong><span>{{ $item->lokasi }}</span></div>
+        <div class="modal-summary-row"><strong>Penyakit</strong><span>{{ $item->jenis_penyakit ?? '-' }}</span></div>
+        <div class="modal-summary-row"><strong>Resiko</strong><span>{{ $item->labelTingkatResiko() }}</span></div>
+        <div class="modal-summary-row"><strong>Gejala</strong><span>{{ $item->gejala }}</span></div>
+        <div class="modal-summary-row"><strong>Deskripsi</strong><span>{{ $item->deskripsi }}</span></div>
+        <div class="modal-summary-row"><strong>Tindak Lanjut</strong><span>{{ $item->tindak_lanjut ?? $item->catatan ?? '-' }}</span></div>
+        <div class="modal-summary-row"><strong>Diverifikasi</strong><span>{{ $item->verifikator->nama ?? 'Admin' }}{{ $item->verified_at ? ' (' . $item->verified_at->format('d M Y, H:i') . ' WIB)' : '' }}</span></div>
+    </div>
 
     @if ($fotoModalSrc)
         <img src="{{ $fotoModalSrc }}" alt="Foto laporan" loading="lazy" style="max-width:100%;border-radius:10px;margin:10px 0;">
