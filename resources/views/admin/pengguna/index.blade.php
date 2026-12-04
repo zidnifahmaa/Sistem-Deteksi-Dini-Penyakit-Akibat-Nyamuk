@@ -62,6 +62,7 @@
                     <form action="{{ route('admin.pengguna.destroy', $pengguna->id_user) }}" method="POST" style="display:inline;" onsubmit="return confirm('Yakin ingin menghapus pengguna ini?');">
                         @csrf
                         @method('DELETE')
+                        @submissionToken
                         <button type="submit" style="background:none; border:none; color:var(--primary-dark); font-weight:600; cursor:pointer; padding:0;">
                             Hapus
                         </button>

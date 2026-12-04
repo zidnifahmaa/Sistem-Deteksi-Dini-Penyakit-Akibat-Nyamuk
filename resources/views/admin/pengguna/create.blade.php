@@ -13,6 +13,7 @@
 <div class="card" style="max-width: 600px; padding: 24px;">
     <form action="{{ route('admin.pengguna.store') }}" method="POST">
         @csrf
+        @submissionToken
 
         <div class="field" style="margin-bottom: 16px;">
             <label style="font-weight: 600; display: block; margin-bottom: 6px;">Nama Lengkap *</label>

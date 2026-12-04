@@ -4,52 +4,72 @@
 
 <div class="page-head">
     <div>
-        <h1>Ubah Profil</h1>
-        <p>Perbarui informasi akun dan kontak Anda.</p>
+        <h1>Edit Data Pengguna</h1>
+        <p>Perbarui informasi akun, kontak, atau hak akses pengguna.</p>
     </div>
 </div>
 
-@include('partials.alert')
 
 <div class="card" style="max-width: 600px; padding: 24px;">
-    <form action="#" method="POST" data-submit-loading>
+    <form action="{{ route('admin.pengguna.update', $pengguna->id_user) }}" method="POST">
         @csrf
         @method('PUT')
+        @submissionToken
 
         <div class="field" style="margin-bottom: 16px;">
-            <label for="nama" style="font-weight: 600; display: block; margin-bottom: 6px;">Nama Lengkap *</label>
-            <input id="nama" type="text" name="nama" value="{{ old('nama', auth()->user()->nama ?? '') }}" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Nama Lengkap *</label>
+            <input type="text" name="nama" value="{{ old('nama', $pengguna->nama) }}" class="form-control @error('nama') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('nama') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
             @error('nama')
                 <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
             @enderror
         </div>
 
         <div class="field" style="margin-bottom: 16px;">
-            <label for="email" style="font-weight: 600; display: block; margin-bottom: 6px;">Email *</label>
-            <input id="email" type="email" name="email" value="{{ old('email', auth()->user()->email ?? '') }}" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;" required>
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Email *</label>
+            <input type="email" name="email" value="{{ old('email', $pengguna->email) }}" class="form-control @error('email') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('email') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
             @error('email')
                 <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
             @enderror
         </div>
 
         <div class="field" style="margin-bottom: 16px;">
-            <label for="no_hp" style="font-weight: 600; display: block; margin-bottom: 6px;">No. HP</label>
-            <input id="no_hp" type="text" name="no_hp" value="{{ old('no_hp', auth()->user()->no_hp ?? '') }}" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Password Baru <span style="font-weight: 400; color: #64748b;">(Kosongkan jika tidak diubah)</span></label>
+            <input type="password" name="password" placeholder="Minimal 8 karakter" class="form-control @error('password') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('password') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;">
+            @error('password')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
+        </div>
+
+        <div class="field" style="margin-bottom: 16px;">
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">No. HP *</label>
+            <input type="tel" name="no_hp" value="{{ old('no_hp', $pengguna->no_hp) }}" placeholder="08xxxxxxxxxx" class="form-control @error('no_hp') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('no_hp') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
             @error('no_hp')
                 <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
             @enderror
         </div>
 
-        <div class="field" style="margin-bottom: 20px;">
-            <label for="alamat" style="font-weight: 600; display: block; margin-bottom: 6px;">Alamat</label>
-            <textarea id="alamat" name="alamat" rows="2" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">{{ old('alamat', auth()->user()->alamat ?? '') }}</textarea>
+        <div class="field" style="margin-bottom: 16px;">
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Alamat *</label>
+            <textarea name="alamat" rows="2" class="form-control @error('alamat') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('alamat') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>{{ old('alamat', $pengguna->alamat) }}</textarea>
             @error('alamat')
+                <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
+            @enderror
+        </div>
+
+        <div class="field" style="margin-bottom: 20px;">
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">Role *</label>
+            <select name="role" class="form-control @error('role') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('role') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
+                <option value="user" {{ old('role', $pengguna->role) === 'user' ? 'selected' : '' }}>user</option>
+                <option value="admin" {{ old('role', $pengguna->role) === 'admin' ? 'selected' : '' }}>admin</option>
+            </select>
+            @error('role')
                 <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
             @enderror
         </div>
 
         <div style="display: flex; gap: 10px;">
             <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            <a href="{{ route('admin.pengguna.index') }}" class="btn btn-ghost" style="text-decoration: none; padding: 8px 16px; background: #e2e8f0; border-radius: 6px; color: #334155;">Batal</a>
         </div>
     </form>
 </div>

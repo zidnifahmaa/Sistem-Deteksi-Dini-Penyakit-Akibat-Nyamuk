@@ -60,6 +60,7 @@
     <div class="sidebar-footer">
         <form action="{{ route('logout') }}" method="POST" id="logout-form">
             @csrf
+            @submissionToken
             <button type="submit" class="nav-item" style="background:none;border:none;width:100%;text-align:left;cursor:pointer;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
                 Keluar

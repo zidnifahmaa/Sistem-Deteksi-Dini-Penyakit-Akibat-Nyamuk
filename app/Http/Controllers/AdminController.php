@@ -10,6 +10,7 @@ use App\Models\Notifikasi;
 use App\Models\RiwayatPenanganan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -78,38 +79,56 @@ class AdminController extends Controller
     }
 
     // 1. Menampilkan halaman form edit berdasarkan id_user
-    public function editPengguna($id)
+    // 1. Menampilkan halaman form edit berdasarkan id_user
+    public function editPengguna(int $id)
     {
         $pengguna = Pengguna::where('id_user', $id)->firstOrFail();
 
-        return view('admin.pengguna.edit', [
-            'pageTitle' => 'Edit Pengguna — Portal Admin',
-            'role' => 'admin',
-            'activePage' => 'kelola-pengguna',
-            'pengguna' => $pengguna
-        ]);
+        return view('admin.pengguna.edit', compact('pengguna')); // sesuaikan nama view jika berbeda
     }
 
     // 2. Menyimpan perubahan data ke database
-    public function updatePengguna(Request $request, $id)
+    public function updatePengguna(Request $request, int $id)
     {
         $pengguna = Pengguna::where('id_user', $id)->firstOrFail();
 
-        $request->validate([
-            'nama'   => 'required|string|max:255',
-            'email'  => 'required|email|max:255',
-            'no_hp'  => 'nullable|string|max:20',
-            'role'   => 'required|string',
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email'))),
+            'no_hp' => $this->normalisasiNoHp((string) $request->input('no_hp')),
         ]);
 
-        $pengguna->update([
-            'nama'  => $request->nama,
-            'email' => $request->email,
-            'no_hp' => $request->no_hp,
-            'role'  => $request->role,
+        $validated = $request->validate([
+            'nama'     => 'required|string|max:100',
+            'email'    => ['required', 'email', Rule::unique('pengguna', 'email')->ignore($pengguna->id_user, 'id_user')],
+            'no_hp'    => ['required', 'string', 'digits_between:10,15', Rule::unique('pengguna', 'no_hp')->ignore($pengguna->id_user, 'id_user')],
+            'alamat'   => 'nullable|string',
+            'role'     => 'required|in:user,admin',
+            'password' => 'nullable|string|min:8',
+        ], [
+            'email.unique'         => 'Email ini sudah digunakan oleh akun lain.',
+            'no_hp.unique'         => 'Nomor HP ini sudah terdaftar pada akun lain.',
+            'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 sampai 15 digit angka.',
         ]);
 
-        return redirect()->route('admin.pengguna.index')->with('success', 'Data pengguna berhasil diperbarui!');
+        $dataUpdate = [
+            'nama'   => trim($validated['nama']),
+            'email'  => $validated['email'],
+            'no_hp'  => $validated['no_hp'],
+            'role'   => $validated['role'],
+        ];
+
+        if ($request->filled('alamat')) {
+            $dataUpdate['alamat'] = trim($validated['alamat']);
+        }
+
+        if (!empty($validated['password'])) {
+            $dataUpdate['password'] = Hash::make($validated['password']);
+        }
+
+        $pengguna->update($dataUpdate);
+
+        return redirect()->route('admin.pengguna.index')
+            ->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
     // 3. Menghapus data pengguna
@@ -189,15 +208,15 @@ class AdminController extends Controller
         'alasan.required_if' => 'Alasan penolakan wajib diisi.',
     ]);
 
-    $laporan = Laporan::findOrFail($id);
-
-    if ($laporan->status !== 'pending') {
-        return back()->with('error', 'Laporan ini sudah diproses sebelumnya.');
-    }
-
     $diverifikasi = $request->status === 'terverifikasi';
 
-    DB::transaction(function () use ($request, $laporan, $diverifikasi) {
+    $sudahDiproses = DB::transaction(function () use ($request, $id, $diverifikasi) {
+        $laporan = Laporan::whereKey($id)->lockForUpdate()->firstOrFail();
+
+        if ($laporan->status !== 'pending') {
+            return true;
+        }
+
         $laporan->update(['status' => $request->status]);
 
         RiwayatPenanganan::create([
@@ -216,7 +235,13 @@ class AdminController extends Controller
                 : 'Laporan Anda di ' . $laporan->lokasi . ' ditolak. Alasan: ' . $request->alasan,
             'tanggal'    => now()->toDateString(),
         ]);
+
+        return false;
     });
+
+    if ($sudahDiproses) {
+        return back()->with('error', 'Laporan ini sudah diproses sebelumnya.');
+    }
 
     return redirect()->back()->with('success', $diverifikasi
         ? 'Laporan berhasil diverifikasi.'
@@ -233,14 +258,14 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Semua notifikasi telah ditandai sudah dibaca.');
 }
 
-private function normalisasiNoHp(string $noHp): string
-{
-    $angka = preg_replace('/[^0-9]/', '', $noHp);
+    private function normalisasiNoHp(string $noHp): string
+    {
+        $angka = preg_replace('/[^0-9]/', '', $noHp);
 
-    if (str_starts_with($angka, '62')) {
-        return '0' . substr($angka, 2);
+        if (str_starts_with($angka, '62')) {
+            return '0' . substr($angka, 2);
+        }
+
+        return $angka;
     }
-
-    return $angka;
-}
 }

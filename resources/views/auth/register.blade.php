@@ -3,8 +3,15 @@
 @section('content')
 <h1 class="auth-title">Deteksi Dini Penyakit<br>Akibat Nyamuk</h1>
 
+@if (session('error'))
+    <div style="color: #dc2626; font-size: 11px; text-align: center; margin-bottom: 14px;">
+        {{ session('error') }}
+    </div>
+@endif
+
 <form action="{{ route('register.perform') }}" method="POST">
     @csrf
+    @submissionToken
 
     <div class="field">
         <label for="nama">Nama Lengkap</label>

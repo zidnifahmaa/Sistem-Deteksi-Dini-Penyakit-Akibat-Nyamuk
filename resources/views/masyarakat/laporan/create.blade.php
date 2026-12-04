@@ -13,6 +13,7 @@
 
     <form action="{{ route('laporan.store') }}" method="POST" enctype="multipart/form-data" data-submit-loading>
         @csrf
+        @submissionToken
 
         <div class="field">
             <label for="tanggal">Tanggal Kejadian *</label>

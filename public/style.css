@@ -393,3 +393,15 @@ dialog.modal::backdrop { background: rgba(0,0,0,.5); }
     display: flex;
     justify-content: flex-end;
 }
+
+/* ---------- Anti double submit state ---------- */
+form[data-submitting="true"] button[type="submit"],
+form[data-submitting="true"] button:not([type]),
+form[data-submitting="true"] input[type="submit"],
+button[data-submit-locked="true"]:disabled,
+input[data-submit-locked="true"]:disabled {
+    opacity: 0.7;
+    cursor: wait;
+    pointer-events: none;
+    transform: none;
+}

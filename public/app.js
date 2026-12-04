@@ -51,25 +51,103 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 4. State loading & anti double submit pada form[data-submit-loading]
-    document.querySelectorAll('form[data-submit-loading]').forEach((form) => {
-        form.addEventListener('submit', (event) => {
-            if (form.dataset.submitting === 'true') {
-                event.preventDefault();
-                return;
-            }
-
-            if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
-                return;
-            }
-
-            form.dataset.submitting = 'true';
-            const btn = form.querySelector('button[type="submit"]');
-            if (btn) {
-                btn.disabled = true;
-                btn.dataset.originalText = btn.textContent;
-                btn.textContent = 'Memproses...';
-            }
-        });
-    });
+    // 4. State loading & anti double submit untuk seluruh form
 });
+
+(() => {
+    const getSubmitButtons = (form) =>
+        Array.from(form.elements || []).filter((el) => {
+            if (el.tagName === 'INPUT') {
+                return el.type === 'submit';
+            }
+            if (el.tagName === 'BUTTON') {
+                const typeAttr = (el.getAttribute('type') || 'submit').toLowerCase();
+                return typeAttr === 'submit';
+            }
+            return false;
+        });
+
+    const lockForm = (form) => {
+        form.dataset.submitting = 'true';
+        form.setAttribute('aria-busy', 'true');
+
+        getSubmitButtons(form).forEach((btn) => {
+            if (btn.disabled) {
+                return;
+            }
+
+            btn.dataset.submitLocked = 'true';
+            const loadingText = btn.dataset.loadingText || 'Memproses...';
+
+            if (btn.tagName === 'INPUT') {
+                btn.dataset.originalValue = btn.value;
+                btn.value = loadingText;
+            } else {
+                btn.dataset.originalHtml = btn.innerHTML;
+                const icon = btn.querySelector('svg');
+                if (icon) {
+                    btn.replaceChildren(icon.cloneNode(true), document.createTextNode(' ' + loadingText));
+                } else {
+                    btn.textContent = loadingText;
+                }
+            }
+
+            // Tunda disable ke tick berikutnya agar payload tombol submit tetap ikut terkirim
+            setTimeout(() => {
+                if (form.dataset.submitting === 'true') {
+                    btn.disabled = true;
+                }
+            }, 0);
+        });
+    };
+
+    const resetLockedForms = () => {
+        document.querySelectorAll('form[data-submitting="true"]').forEach((form) => {
+            delete form.dataset.submitting;
+            form.removeAttribute('aria-busy');
+
+            getSubmitButtons(form).forEach((btn) => {
+                if (btn.dataset.submitLocked !== 'true') {
+                    return;
+                }
+
+                btn.disabled = false;
+
+                if (btn.tagName === 'INPUT' && btn.dataset.originalValue !== undefined) {
+                    btn.value = btn.dataset.originalValue;
+                    delete btn.dataset.originalValue;
+                } else if (btn.dataset.originalHtml !== undefined) {
+                    btn.innerHTML = btn.dataset.originalHtml;
+                    delete btn.dataset.originalHtml;
+                }
+
+                delete btn.dataset.submitLocked;
+            });
+        });
+    };
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target instanceof HTMLFormElement ? event.target : null;
+        if (!form || form.hasAttribute('data-no-submit-lock')) {
+            return;
+        }
+
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        if (form.dataset.submitting === 'true') {
+            event.preventDefault();
+            return;
+        }
+
+        if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
+            return;
+        }
+
+        lockForm(form);
+    });
+
+    // Pulihkan state tombol jika pengguna kembali lewat cache riwayat browser (Back/Forward)
+    window.addEventListener('pageshow', resetLockedForms);
+})();

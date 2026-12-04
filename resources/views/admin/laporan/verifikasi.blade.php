@@ -81,6 +81,7 @@
                                 <form action="{{ route('admin.laporan.status', $item->id) }}" method="POST" data-submit-loading>
                                     @csrf
                                     @method('PUT')
+                                    @submissionToken
                                     <input type="hidden" name="status" value="terverifikasi">
                                     <button type="submit" class="btn btn-sm btn-success">Terima</button>
                                 </form>
@@ -125,6 +126,7 @@
     <form method="POST" data-submit-loading>
         @csrf
         @method('PUT')
+        @submissionToken
         <input type="hidden" name="status" value="ditolak">
 
         <textarea name="alasan" rows="3" maxlength="500" required

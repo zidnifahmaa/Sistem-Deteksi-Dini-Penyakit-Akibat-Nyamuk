@@ -10,6 +10,10 @@
         Terlalu banyak percobaan login. Coba lagi dalam
         <strong id="cooldown-detik">{{ (int) session('cooldown') }}</strong> detik.
     </div>
+@elseif (session('error'))
+    <div style="color: #dc2626; font-size: 11px; text-align: center; margin-bottom: 14px;">
+        {{ session('error') }}
+    </div>
 @elseif ($errors->any())
     <div style="color: #dc2626; font-size: 11px; text-align: center; margin-bottom: 14px;">
         {{ $errors->first() }}
@@ -18,6 +22,7 @@
 
 <form action="{{ route('login.perform') }}" method="POST">
     @csrf
+    @submissionToken
 
     <div class="field">
         <label for="identitas">Email Atau Nomor HP</label>

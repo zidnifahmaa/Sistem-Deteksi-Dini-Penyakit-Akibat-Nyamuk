@@ -9,11 +9,14 @@
 
     <form action="{{ route('admin.notifikasi.read_all') }}" method="POST">
         @csrf
+        @submissionToken
         <button type="submit" class="btn btn-outline btn-sm">
             Tandai Semua Sudah Dibaca
         </button>
     </form>
 </div>
+
+@include('partials.alert')
 
 <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">
     {{ $jumlahBelumDibaca }} notifikasi belum dibaca
