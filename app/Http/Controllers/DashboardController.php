@@ -43,28 +43,8 @@ class DashboardController extends Controller
             'notifikasi' => Notifikasi::where('id_user', $idUser)->where('status', 'belum_dibaca')->count(),
         ];
 
-        // ---------- Grafik tren 6 bulan terakhir ----------
-        $perBulan = Laporan::where('id_user', $idUser)
-            ->where('created_at', '>=', now()->subMonthsNoOverflow(5)->startOfMonth())
-            ->get(['created_at'])
-            ->groupBy(fn ($l) => $l->created_at->format('Y-m'));
-
-        $tren = collect(range(5, 0))->map(function ($i) use ($perBulan) {
-            $bulan  = now()->subMonthsNoOverflow($i);
-            $jumlah = $perBulan->get($bulan->format('Y-m'), collect())->count();
-
-            return [
-                'label'  => $bulan->translatedFormat('M'),
-                'jumlah' => $jumlah,
-            ];
-        });
-
-        $maks = max($tren->max('jumlah'), 1);
-        $tren = $tren->map(function ($t) use ($maks) {
-            // tinggi minimal supaya bulan kosong/kecil tetap kelihatan
-            $t['tinggi'] = $t['jumlah'] > 0 ? max(round($t['jumlah'] / $maks * 100), 8) : 3;
-            return $t;
-        });
+        // ---------- Grafik tren seluruh laporan 6 bulan terakhir ----------
+        $tren = Laporan::trenBulanan();
 
         // ---------- Laporan terbaru ----------
         $laporanTerbaru = Laporan::where('id_user', $idUser)

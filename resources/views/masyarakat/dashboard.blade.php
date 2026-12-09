@@ -58,19 +58,7 @@
 
 <div class="content-grid">
     <div style="display:flex;flex-direction:column;gap:18px;">
-        <div class="card">
-            <h3 style="font-size:14px;margin-bottom:16px;">Tren Laporan Bulanan</h3>
-            <div class="trend">
-                @foreach ($tren as $t)
-                    <div class="bar-col">
-                        <div class="bar" style="height: {{ $t['tinggi'] }}%;" title="{{ $t['jumlah'] }} laporan">
-                            <span class="bar-value">{{ $t['jumlah'] }}</span>
-                        </div>
-                        <span class="bar-label">{{ $t['label'] }}</span>
-                    </div>
-                @endforeach
-            </div>
-        </div>
+        @include('partials.tren-bulanan', ['tren' => $tren])
 
         <div class="card">
             <h3 style="font-size:14px;margin-bottom:10px;">Laporan Terbaru</h3>

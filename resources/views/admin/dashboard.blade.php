@@ -37,6 +37,8 @@
     </div>
 </div>
 
+@include('partials.tren-bulanan', ['tren' => $tren, 'cardStyle' => 'margin-bottom:20px;'])
+
 <div class="card">
     <h3 style="font-size:14px;margin-bottom:12px;">Laporan Masuk Terbaru</h3>
     <div class="table-wrap">

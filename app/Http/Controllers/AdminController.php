@@ -29,11 +29,14 @@ class AdminController extends Controller
         ->take(5)
         ->get();
 
+    $tren = Laporan::trenBulanan();
+
     return view('admin.dashboard', [
         'pageTitle'      => 'Dashboard Admin — Deteksi Dini Nyamuk',
         'role'           => 'admin',
         'activePage'     => 'dashboard',
         'stats'          => $stats,
+        'tren'           => $tren,
         'laporanTerbaru' => $laporanTerbaru,
     ]);
 }

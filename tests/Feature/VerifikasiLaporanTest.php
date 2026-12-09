@@ -203,4 +203,62 @@ class VerifikasiLaporanTest extends TestCase
         $this->assertStringContainsString(route('admin.pengguna.index'), $editHtml);
         $this->assertStringNotContainsString(route('masyarakat.dashboard'), $editHtml);
     }
+
+    public function test_admin_and_masyarakat_dashboards_render_tren_laporan_bulanan(): void
+    {
+        $admin = $this->makeAdminUser();
+        $this->actingAs($admin);
+
+        $tren = collect([
+            ['label' => 'Jul', 'jumlah' => 0, 'tinggi' => 3],
+            ['label' => 'Aug', 'jumlah' => 2, 'tinggi' => 50],
+            ['label' => 'Sep', 'jumlah' => 4, 'tinggi' => 100],
+            ['label' => 'Oct', 'jumlah' => 1, 'tinggi' => 25],
+            ['label' => 'Nov', 'jumlah' => 0, 'tinggi' => 3],
+            ['label' => 'Dec', 'jumlah' => 3, 'tinggi' => 75],
+        ]);
+
+        $adminHtml = view('admin.dashboard', [
+            'role' => 'admin',
+            'activePage' => 'dashboard',
+            'stats' => [
+                'total_pengguna' => 5,
+                'total_laporan' => 10,
+                'pending' => 2,
+                'terverifikasi' => 8,
+            ],
+            'tren' => $tren,
+            'laporanTerbaru' => collect(),
+        ])->render();
+
+        $this->assertStringContainsString('Tren Laporan Bulanan', $adminHtml);
+        $this->assertStringContainsString('4 laporan', $adminHtml);
+
+        $masyarakat = new User([
+            'nama' => 'Budi Warga',
+            'email' => 'budi@example.com',
+            'no_hp' => '081234567890',
+            'role' => 'user',
+        ]);
+        $masyarakat->id_user = 10;
+        $this->actingAs($masyarakat);
+
+        $masyarakatHtml = view('masyarakat.dashboard', [
+            'role' => 'masyarakat',
+            'activePage' => 'dashboard',
+            'user' => $masyarakat,
+            'inisial' => 'BW',
+            'stats' => [
+                'total' => ['total' => 1, 'note' => '+1 dari bulan lalu'],
+                'terverifikasi' => ['total' => 1, 'note' => '+1 dari bulan lalu'],
+                'pending' => ['total' => 0, 'note' => 'Sama seperti bulan lalu'],
+                'notifikasi' => 0,
+            ],
+            'tren' => $tren,
+            'laporanTerbaru' => collect(),
+        ])->render();
+
+        $this->assertStringContainsString('Tren Laporan Bulanan', $masyarakatHtml);
+        $this->assertStringContainsString('4 laporan', $masyarakatHtml);
+    }
 }
