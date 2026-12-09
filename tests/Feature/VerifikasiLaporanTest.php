@@ -261,4 +261,48 @@ class VerifikasiLaporanTest extends TestCase
         $this->assertStringContainsString('Tren Laporan Bulanan', $masyarakatHtml);
         $this->assertStringContainsString('4 laporan', $masyarakatHtml);
     }
+
+    public function test_admin_cannot_change_own_role_in_edit_view_but_can_edit_other_users_role(): void
+    {
+        $admin = $this->makeAdminUser();
+        $this->actingAs($admin);
+
+        $selfPengguna = new Pengguna([
+            'nama' => 'Admin Medis',
+            'email' => 'admin.medis@example.com',
+            'no_hp' => '081234567899',
+            'alamat' => 'Kantor Dinkes',
+            'role' => 'admin',
+        ]);
+        $selfPengguna->id_user = $admin->id_user;
+
+        $selfHtml = view('admin.pengguna.edit', [
+            'role' => 'admin',
+            'activePage' => 'kelola-pengguna',
+            'pengguna' => $selfPengguna,
+            'isSelf' => true,
+        ])->render();
+
+        $this->assertStringContainsString('<input type="hidden" name="role" value="admin">', $selfHtml);
+        $this->assertStringContainsString('Anda tidak dapat mengubah role akun Anda sendiri menjadi masyarakat.', $selfHtml);
+        $this->assertStringNotContainsString('<select name="role"', $selfHtml);
+
+        $otherPengguna = new Pengguna([
+            'nama' => 'Warga Biasa',
+            'email' => 'warga@example.com',
+            'no_hp' => '081234567891',
+            'alamat' => 'Jl. Melati',
+            'role' => 'user',
+        ]);
+        $otherPengguna->id_user = 15;
+
+        $otherHtml = view('admin.pengguna.edit', [
+            'role' => 'admin',
+            'activePage' => 'kelola-pengguna',
+            'pengguna' => $otherPengguna,
+            'isSelf' => false,
+        ])->render();
+
+        $this->assertStringContainsString('<select name="role"', $otherHtml);
+    }
 }

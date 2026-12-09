@@ -9,6 +9,11 @@
     </div>
 </div>
 
+@include('partials.alert')
+
+@php
+    $editingSelf = $isSelf ?? ((int) auth()->id() === (int) $pengguna->id_user);
+@endphp
 
 <div class="card" style="max-width: 600px; padding: 24px;">
     <form action="{{ route('admin.pengguna.update', $pengguna->id_user) }}" method="POST">
@@ -58,10 +63,18 @@
 
         <div class="field" style="margin-bottom: 20px;">
             <label style="font-weight: 600; display: block; margin-bottom: 6px;">Role *</label>
-            <select name="role" class="form-control @error('role') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('role') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
-                <option value="user" {{ old('role', $pengguna->role) === 'user' ? 'selected' : '' }}>user</option>
-                <option value="admin" {{ old('role', $pengguna->role) === 'admin' ? 'selected' : '' }}>admin</option>
-            </select>
+            @if ($editingSelf)
+                <input type="hidden" name="role" value="{{ $pengguna->role }}">
+                <select class="form-control" disabled style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f1f5f9; color: #64748b; cursor: not-allowed;">
+                    <option value="{{ $pengguna->role }}" selected>{{ $pengguna->role }}</option>
+                </select>
+                <small style="color: #64748b; display: block; margin-top: 4px;">Anda tidak dapat mengubah role akun Anda sendiri menjadi masyarakat.</small>
+            @else
+                <select name="role" class="form-control @error('role') is-invalid @enderror" style="width: 100%; padding: 8px; border: 1px solid {{ $errors->has('role') ? '#dc2626' : '#cbd5e1' }}; border-radius: 6px;" required>
+                    <option value="user" {{ old('role', $pengguna->role) === 'user' ? 'selected' : '' }}>user</option>
+                    <option value="admin" {{ old('role', $pengguna->role) === 'admin' ? 'selected' : '' }}>admin</option>
+                </select>
+            @endif
             @error('role')
                 <small style="color: #dc2626; display: block; margin-top: 4px;">{{ $message }}</small>
             @enderror

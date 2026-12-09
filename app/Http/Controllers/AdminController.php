@@ -93,6 +93,7 @@ class AdminController extends Controller
             'role'       => 'admin',
             'activePage' => 'kelola-pengguna',
             'pengguna'   => $pengguna,
+            'isSelf'     => (int) Auth::id() === (int) $pengguna->id_user,
         ]);
     }
 
@@ -100,6 +101,7 @@ class AdminController extends Controller
     public function updatePengguna(Request $request, int $id)
     {
         $pengguna = Pengguna::where('id_user', $id)->firstOrFail();
+        $isSelf = (int) Auth::id() === (int) $pengguna->id_user;
 
         $request->merge([
             'email' => mb_strtolower(trim((string) $request->input('email'))),
@@ -119,11 +121,18 @@ class AdminController extends Controller
             'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 sampai 15 digit angka.',
         ]);
 
+        if ($isSelf && $validated['role'] !== $pengguna->role) {
+            return back()
+                ->withInput($request->except(['password', '_token', '_submission_token']))
+                ->withErrors(['role' => 'Anda tidak dapat mengubah role akun Anda sendiri menjadi masyarakat.'])
+                ->with('error', 'Role akun Anda sendiri tidak dapat diubah.');
+        }
+
         $dataUpdate = [
             'nama'   => trim($validated['nama']),
             'email'  => $validated['email'],
             'no_hp'  => $validated['no_hp'],
-            'role'   => $validated['role'],
+            'role'   => $isSelf ? $pengguna->role : $validated['role'],
         ];
 
         if ($request->filled('alamat')) {
