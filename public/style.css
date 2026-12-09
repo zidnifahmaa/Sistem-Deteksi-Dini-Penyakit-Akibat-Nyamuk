@@ -220,7 +220,7 @@ tr:last-child td { border-bottom: none; }
 .search-box input { width: 100%; padding: 10px 14px 10px 36px; border: 1px solid var(--line); background: var(--field-bg); border-radius: 9px; font-size: 13px; font-family: inherit; }
 
 /* ---------- Tabs ---------- */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap; }
 .tab { padding: 10px 6px; margin-right: 20px; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
 .tab.active { color: var(--primary); border-color: var(--primary); font-weight: 600; }
 
@@ -389,10 +389,104 @@ dialog.modal::backdrop { background: rgba(0,0,0,.5); }
     max-width: 240px;
 }
 
+/* ---------- Pagination (rapi & selaras tema) ---------- */
 .pagination-wrap {
-    margin-top: 16px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pagination-wrap nav {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pagination-wrap nav > div:first-child.flex.justify-between {
+    display: none;
+}
+
+.pagination-wrap nav > div:last-child {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pagination-wrap p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.pagination-wrap p span {
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.pagination-wrap nav span.relative.z-0.inline-flex,
+.pagination-wrap div:last-child > div:last-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pagination-wrap a,
+.pagination-wrap span[aria-current="page"] > span,
+.pagination-wrap span[aria-disabled="true"] > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.pagination-wrap a:hover {
+    background: var(--primary-soft);
+    border-color: #f3c6c6;
+    color: var(--primary);
+}
+
+.pagination-wrap span[aria-current="page"] > span {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    font-weight: 600;
+}
+
+.pagination-wrap span[aria-disabled="true"] > span {
+    background: var(--field-bg);
+    color: var(--muted);
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.pagination-wrap svg {
+    width: 15px !important;
+    height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    flex-shrink: 0;
 }
 
 /* ---------- Anti double submit state ---------- */
@@ -421,4 +515,3 @@ input[data-submit-locked="true"]:disabled {
 }
 .modal-summary-row { display: flex; gap: 8px; }
 .modal-summary-row strong { min-width: 82px; color: var(--muted); font-weight: 600; }
-.tabs { flex-wrap: wrap; }
