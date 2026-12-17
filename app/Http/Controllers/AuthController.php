@@ -2,22 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pengguna;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // Batas login gagal sebelum dikunci, dan lama cooldown (detik)
     private const MAX_PERCOBAAN  = 3;
     private const COOLDOWN_DETIK = 60;
 
     public function showLogin()
     {
         return view('auth.login', [
-            'pageTitle' => 'Login — Deteksi Dini Penyakit Akibat Nyamuk'
+            'pageTitle' => 'Login — Deteksi Dini Penyakit Akibat Nyamuk',
         ]);
     }
 
@@ -30,45 +29,36 @@ class AuthController extends Controller
 
         $kunci = $this->kunciLogin($request);
 
-        // Cek cooldown SEBELUM memeriksa password, supaya password benar
-        // pun tetap ditolak selama masa tunggu.
         if (RateLimiter::tooManyAttempts($kunci, self::MAX_PERCOBAAN)) {
             return $this->responTerkunci($kunci);
         }
 
-        $rawIdentitas = trim($credentials['identitas']);
+        $attemptData = User::resolveLoginCredentials($credentials['identitas'], $credentials['password']);
 
-        // Deteksi login menggunakan Email atau No HP, lalu samakan formatnya
-        if (filter_var($rawIdentitas, FILTER_VALIDATE_EMAIL)) {
-            $fieldType = 'email';
-            $identitas = mb_strtolower($rawIdentitas);
-        } else {
-            $fieldType = 'no_hp';
-            $identitas = $this->normalisasiNoHp($rawIdentitas);
-        }
-
-        if (Auth::attempt([$fieldType => $identitas, 'password' => $credentials['password']])) {
-            RateLimiter::clear($kunci); // login berhasil -> hitungan gagal direset
+        if (Auth::attempt($attemptData)) {
+            RateLimiter::clear($kunci);
 
             $request->session()->regenerate();
             $request->session()->forget('url.intended');
 
-            $userRole = strtolower(trim(Auth::user()->role));
+            /** @var User $user */
+            $user = Auth::user();
 
-            if ($userRole === 'admin') {
+            if ($user->isAdmin()) {
                 return redirect()->route('admin.dashboard');
-            } elseif ($userRole === 'user') {
+            }
+
+            if ($user->isMasyarakat()) {
                 return redirect()->route('masyarakat.dashboard');
             }
 
             Auth::logout();
+
             return back()->withErrors(['identitas' => 'Role pengguna tidak valid.']);
         }
 
-        // Login gagal -> catat percobaan
         RateLimiter::hit($kunci, self::COOLDOWN_DETIK);
 
-        // Kalau percobaan gagal ini yang mencapai batas, langsung kunci
         if (RateLimiter::tooManyAttempts($kunci, self::MAX_PERCOBAAN)) {
             return $this->responTerkunci($kunci);
         }
@@ -78,38 +68,18 @@ class AuthController extends Controller
             ->onlyInput('identitas');
     }
 
-    /**
-     * Kunci hitungan = identitas (email/no HP) + IP.
-     * Jadi satu orang yang salah password tidak mengunci orang lain.
-     */
-    private function kunciLogin(Request $request): string
-    {
-        return 'login|' . sha1(mb_strtolower(trim($request->input('identitas'))) . '|' . $request->ip());
-    }
-
-    private function responTerkunci(string $kunci)
-    {
-        $detik = RateLimiter::availableIn($kunci);
-
-        return back()
-            ->withErrors(['identitas' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik."])
-            ->with('cooldown', $detik)
-            ->onlyInput('identitas');
-    }
-
     public function showRegister()
     {
         return view('auth.register', [
-            'pageTitle' => 'Registrasi — Deteksi Dini Penyakit Akibat Nyamuk'
+            'pageTitle' => 'Registrasi — Deteksi Dini Penyakit Akibat Nyamuk',
         ]);
     }
 
     public function register(Request $request)
     {
-        // Normalisasi email dan no_hp sebelum masuk proses validasi
         $request->merge([
-            'email' => mb_strtolower(trim((string) $request->input('email'))),
-            'no_hp' => $this->normalisasiNoHp((string) $request->input('no_hp')),
+            'email' => Pengguna::normalisasiEmail((string) $request->input('email')),
+            'no_hp' => Pengguna::normalisasiNoHp((string) $request->input('no_hp')),
         ]);
 
         $validated = $request->validate([
@@ -124,30 +94,9 @@ class AuthController extends Controller
             'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 sampai 15 digit angka.',
         ]);
 
-        User::create([
-            'nama'     => trim($validated['nama']),
-            'email'    => $validated['email'],
-            'no_hp'    => $validated['no_hp'],
-            'alamat'   => trim($validated['alamat']),
-            'password' => Hash::make($validated['password']),
-            'role'     => 'user',
-        ]);
+        User::registrasiMasyarakat($validated);
 
         return redirect()->route('login')->with('success', 'Registrasi berhasil. Silakan login.');
-    }
-
-    /**
-     * Menghapus spasi/tanda hubung dan menyeragamkan awalan +62 / 62 menjadi 0
-     */
-    private function normalisasiNoHp(string $noHp): string
-    {
-        $angka = preg_replace('/[^0-9]/', '', $noHp);
-
-        if (str_starts_with($angka, '62')) {
-            return '0' . substr($angka, 2);
-        }
-
-        return $angka;
     }
 
     public function logout(Request $request)
@@ -158,5 +107,20 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success', 'Anda telah berhasil keluar');
+    }
+
+    private function kunciLogin(Request $request): string
+    {
+        return 'login|' . sha1(Pengguna::normalisasiEmail((string) $request->input('identitas')) . '|' . $request->ip());
+    }
+
+    private function responTerkunci(string $kunci)
+    {
+        $detik = RateLimiter::availableIn($kunci);
+
+        return back()
+            ->withErrors(['identitas' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik."])
+            ->with('cooldown', $detik)
+            ->onlyInput('identitas');
     }
 }
